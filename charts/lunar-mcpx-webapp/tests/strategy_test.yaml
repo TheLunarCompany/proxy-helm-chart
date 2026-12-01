@@ -17,10 +17,30 @@ set:
       postLogoutRedirectUris: ["https://auth.example.com/logout/callback"]
 
 tests:
+  # The hub has its own default when nothing is set: hub_shutdown_test.yaml.
   - it: renders no strategy by default, keeping the Kubernetes rollout default
     asserts:
       - notExists:
           path: spec.strategy
+        template: templates/lunar-admin-ui-deployment.yaml
+      - notExists:
+          path: spec.strategy
+        template: templates/lunar-auth-bff-deployment.yaml
+      - notExists:
+          path: spec.strategy
+        template: templates/lunar-hive-controller-deployment.yaml
+      - notExists:
+          path: spec.strategy
+        template: templates/lunar-hive-router-deployment.yaml
+      - notExists:
+          path: spec.strategy
+        template: templates/lunar-hive-ui-deployment.yaml
+      - notExists:
+          path: spec.strategy
+        template: templates/lunar-identity-broker-deployment.yaml
+      - notExists:
+          path: spec.strategy
+        template: templates/lunar-webserver-deployment.yaml
 
   - it: applies global.strategy to every app deployment
     set:
