@@ -1,6 +1,13 @@
 {{- if .Values.hub.enabled | default true }}
 {{- $tolerations := concat .Values.global.tolerations .Values.hub.tolerations -}}
 {{- $repository := include "lunar-mcpx-webapp.webappImage" (dict "repo" .Values.hub.image.repository "context" .) -}}
+{{- $shutdownGraceSeconds := int .Values.hub.shutdownGraceSeconds -}}
+{{- if lt $shutdownGraceSeconds 10 }}
+{{- fail (printf "hub.shutdownGraceSeconds is %d; the hub needs at least 10 seconds to drain its sockets and flush on shutdown" $shutdownGraceSeconds) }}
+{{- end }}
+{{- /* No strategy set anywhere: replace hub pods with a ready one first, so the sockets a
+       draining pod closes have a pod to reconnect to. */ -}}
+{{- $defaultStrategy := dict "type" "RollingUpdate" "rollingUpdate" (dict "maxSurge" 1 "maxUnavailable" 0) -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,7 +25,7 @@ spec:
   {{- if not (include "lunar-mcpx-webapp.hpaEnabled" (dict "key" "hub" "context" .)) }}
   replicas: {{ .Values.hub.replicaCount | default 1 }}
   {{- end }}
-  {{- with (.Values.hub.strategy | default .Values.global.strategy) }}
+  {{- with (.Values.hub.strategy | default .Values.global.strategy | default $defaultStrategy) }}
   strategy:
     {{- toYaml . | nindent 4 }}
   {{- end }}
@@ -52,6 +59,7 @@ spec:
     spec:
       enableServiceLinks: false
       serviceAccountName: {{ include "lunar-mcpx-webapp.fullname" . }}
+      terminationGracePeriodSeconds: {{ $shutdownGraceSeconds }}
       initContainers:
         - name: mcpx-hub-prisma-migration
           image: "{{ $repository }}:{{ .Values.hub.image.tag | default .Values.global.appVersion | default .Chart.AppVersion }}"
@@ -202,6 +210,8 @@ spec:
             {{- end }}
             - name: PORT
               value: "8080"
+            - name: HUB_SHUTDOWN_GRACE_SECONDS
+              value: {{ $shutdownGraceSeconds | quote }}
             - name: HIVE_CONTROLLER_URL
               value: "http://{{ include "lunar-mcpx-webapp.fullname" . }}-controller"
             {{- include "lunar-mcpx-webapp.dbPoolEnv" .Values.hub | nindent 12 }}
