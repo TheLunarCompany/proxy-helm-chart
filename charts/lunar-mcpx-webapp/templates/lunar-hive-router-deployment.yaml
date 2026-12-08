@@ -131,6 +131,9 @@ spec:
             - name: AUTH_BFF_URL
               value: "https://{{ first .Values.ingress.domains.auth }}"
           {{- end }}
+          {{- if .Values.multiTenancy.enabled }}
+          {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.router.extraEnvVars "hostTemplates" false) | nindent 12 }}
+          {{- end }}
           {{- if .Values.global.extraEnvVars }}
           {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.global.extraEnvVars "context" $) | nindent 12 }}
           {{- end }}

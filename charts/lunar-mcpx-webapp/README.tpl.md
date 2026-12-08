@@ -624,6 +624,38 @@ autoUpdateInstances: true
         value: "true"
   ```
 
+### Multi-tenancy
+
+Off by default. One install serves many tenants, and each tenant has its own hostnames on the
+install's domain.
+
+```yaml
+multiTenancy:
+  enabled: true
+  domain: aigateway.example.com
+```
+
+- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
+  goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
+- **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
+  empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
+  and `acme` on the domain. Change them under `multiTenancy.hostPrefixes`:
+  ```yaml
+  multiTenancy:
+    enabled: true
+    domain: example.com
+    hostPrefixes:
+      admin: mcpx-admin
+      app: mcpx-webserver
+      auth: mcpx-auth
+      ui: mcpx-ui
+      router: mcpx
+  ```
+- **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
+  sets the URLs and CORS origins.
+- **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
+  the chart leaves that one to it.
+
 ### Audit Log Pruning
 
 The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_logs` table so it doesn't grow unbounded. It is **enabled by default**, running daily at noon and removing rows older than `auditLog.retentionDays` (60 by default).

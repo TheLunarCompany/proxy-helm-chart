@@ -225,6 +225,50 @@ OIDC_REDIRECT_URI: {{ printf "https://%s/callback" (first .Values.ingress.domain
 {{- end }}
 
 {{/*
+MULTI_TENANCY_HOST_TEMPLATES as JSON: each surface's hostname on the install's
+domain, "<prefix>-{tenant}.<domain>", or "{tenant}.<domain>" for an empty prefix.
+*/}}
+{{- define "lunar-mcpx-webapp.multiTenancyHostTemplates" -}}
+{{- $mt := .Values.multiTenancy -}}
+{{- $domain := required "multiTenancy.domain is required when multiTenancy.enabled is true" $mt.domain -}}
+{{- $templates := dict -}}
+{{- range $surface := list "admin" "app" "auth" "ui" "router" -}}
+{{- $prefix := index $mt.hostPrefixes $surface | default "" -}}
+{{- if $prefix -}}
+{{- $_ := set $templates $surface (printf "%s-{tenant}.%s" $prefix $domain) -}}
+{{- else -}}
+{{- $_ := set $templates $surface (printf "{tenant}.%s" $domain) -}}
+{{- end -}}
+{{- end -}}
+{{- $templates | toJson -}}
+{{- end }}
+
+{{/*
+Multi-tenancy env for one service, when multiTenancy.enabled: MULTI_TENANCY,
+plus MULTI_TENANCY_HOST_TEMPLATES when hostTemplates is true. A name already set
+in global or the service's extraEnvVars is left to that entry.
+Usage:
+{{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.auth.extraEnvVars "hostTemplates" true) | nindent 12 }}
+*/}}
+{{- define "lunar-mcpx-webapp.multiTenancyEnv" -}}
+{{- $ctx := .context -}}
+{{- if $ctx.Values.multiTenancy.enabled -}}
+{{- $names := list -}}
+{{- range concat ($ctx.Values.global.extraEnvVars | default (list)) (.extraEnvVars | default (list)) -}}
+{{- $names = append $names .name -}}
+{{- end -}}
+{{- if not (has "MULTI_TENANCY" $names) }}
+- name: MULTI_TENANCY
+  value: "true"
+{{- end }}
+{{- if and .hostTemplates (not (has "MULTI_TENANCY_HOST_TEMPLATES" $names)) }}
+- name: MULTI_TENANCY_HOST_TEMPLATES
+  value: {{ include "lunar-mcpx-webapp.multiTenancyHostTemplates" $ctx | squote }}
+{{- end }}
+{{- end -}}
+{{- end }}
+
+{{/*
 The identity broker's products as JSON. Unset = mcpx alone, on auth-bff's
 callbacks under its public origin.
 */}}
