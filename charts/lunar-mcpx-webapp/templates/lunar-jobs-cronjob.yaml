@@ -327,7 +327,7 @@ spec:
           {{- end }}
 {{- end }}
 
-{{- if .Values.mcpxAuditLog.pruneCronSchedule }}
+{{- if .Values.auditLog.mcpx.pruneCronSchedule }}
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -342,7 +342,7 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
-  schedule: {{ .Values.mcpxAuditLog.pruneCronSchedule | quote }}
+  schedule: {{ .Values.auditLog.mcpx.pruneCronSchedule | quote }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 0
   failedJobsHistoryLimit: 3
@@ -414,9 +414,9 @@ spec:
               {{- end }}
               env:
                 - name: MCPX_AUDIT_RETENTION_DAYS
-                  value: {{ .Values.mcpxAuditLog.retentionDays | quote }}
+                  value: {{ .Values.auditLog.mcpx.retentionDays | quote }}
                 - name: MCPX_AUDIT_MAX_EVENTS_PER_OWNER
-                  value: {{ .Values.mcpxAuditLog.maxEventsPerOwner | quote }}
+                  value: {{ .Values.auditLog.mcpx.maxEventsPerOwner | quote }}
               {{- if .Values.global.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.global.extraEnvVars "context" $) | nindent 16 }}
               {{- end }}

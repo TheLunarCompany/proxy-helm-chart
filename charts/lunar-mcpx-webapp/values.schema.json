@@ -723,28 +723,29 @@
           "minimum": 0,
           "description": "Delete audit_logs rows older than this many days. 0 disables pruning.",
           "default": 60
-        }
-      }
-    },
-    "mcpxAuditLog": {
-      "type": "object",
-      "properties": {
-        "pruneCronSchedule": {
-          "type": "string",
-          "description": "Cron schedule for pruning MCPX audit events (the MCPX UI's Audit Log page). Enabled by default (hourly). Leave empty to disable the CronJob.",
-          "default": "0 * * * *"
         },
-        "retentionDays": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Delete MCPX audit events older than this many days. 0 disables the age limit.",
-          "default": 14
-        },
-        "maxEventsPerOwner": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Keep at most this many newest MCPX audit events per owner. 0 disables the cap.",
-          "default": 5000
+        "mcpx": {
+          "type": "object",
+          "description": "MCPX audit events (the MCPX UI's Audit Log page), pruned by their own CronJob.",
+          "properties": {
+            "pruneCronSchedule": {
+              "type": "string",
+              "description": "Cron schedule for pruning MCPX audit events. Enabled by default (hourly). Leave empty to disable the CronJob.",
+              "default": "0 * * * *"
+            },
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Delete MCPX audit events older than this many days. 0 disables the age limit.",
+              "default": 14
+            },
+            "maxEventsPerOwner": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Keep at most this many newest MCPX audit events per owner. 0 disables the cap.",
+              "default": 5000
+            }
+          }
         }
       }
     },

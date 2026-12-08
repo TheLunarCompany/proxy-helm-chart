@@ -679,27 +679,31 @@ The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_log
 
 ### MCPX Audit Log Pruning
 
-The `prune-mcpx-audit-events` CronJob keeps the `mcpx_audit_events` table (the history behind the MCPX UI's Audit Log page) bounded. It is **enabled by default**, running hourly. Each run deletes events older than `mcpxAuditLog.retentionDays` (14 by default) and, per owner, every event beyond the newest `mcpxAuditLog.maxEventsPerOwner` (5000 by default). These limits are separate from `auditLog.retentionDays`, which applies to the admin audit log.
+The `prune-mcpx-audit-events` CronJob keeps the `mcpx_audit_events` table (the history behind the MCPX UI's Audit Log page) bounded. It is **enabled by default**, running hourly. Each run deletes events older than `auditLog.mcpx.retentionDays` (14 by default) and, per owner, every event beyond the newest `auditLog.mcpx.maxEventsPerOwner` (5000 by default). These limits are separate from `auditLog.retentionDays`, which applies to the admin audit log.
 
 - Change how many days of history to keep:
   ```yaml
-  mcpxAuditLog:
-    retentionDays: 30
+  auditLog:
+    mcpx:
+      retentionDays: 30
   ```
 - Change how many events each owner keeps:
   ```yaml
-  mcpxAuditLog:
-    maxEventsPerOwner: 10000
+  auditLog:
+    mcpx:
+      maxEventsPerOwner: 10000
   ```
 - Turn one limit off by setting it to `0`:
   ```yaml
-  mcpxAuditLog:
-    maxEventsPerOwner: 0
+  auditLog:
+    mcpx:
+      maxEventsPerOwner: 0
   ```
 - Disable the CronJob entirely by leaving the schedule empty:
   ```yaml
-  mcpxAuditLog:
-    pruneCronSchedule: ""
+  auditLog:
+    mcpx:
+      pruneCronSchedule: ""
   ```
 
 ### ClickHouse (Event Store Analytics)

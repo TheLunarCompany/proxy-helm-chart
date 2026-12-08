@@ -1388,15 +1388,15 @@ auditLog:
   pruneCronSchedule: "0 12 * * *"
   # Delete audit_logs rows older than this many days. 0 disables pruning.
   retentionDays: 60
-
-mcpxAuditLog:
-  # Cron schedule for pruning MCPX audit events (the MCPX UI's Audit Log page).
-  # Enabled by default (hourly). Leave empty to disable the CronJob.
-  pruneCronSchedule: "0 * * * *"
-  # Delete events older than this many days. 0 disables the age limit.
-  retentionDays: 14
-  # Keep at most this many newest events per owner. 0 disables the cap.
-  maxEventsPerOwner: 5000
+  # MCPX audit events (the MCPX UI's Audit Log page), pruned by their own CronJob.
+  mcpx:
+    # Cron schedule for pruning MCPX audit events. Enabled by default (hourly).
+    # Leave empty to disable the CronJob.
+    pruneCronSchedule: "0 * * * *"
+    # Delete events older than this many days. 0 disables the age limit.
+    retentionDays: 14
+    # Keep at most this many newest events per owner. 0 disables the cap.
+    maxEventsPerOwner: 5000
 
 ingress:
   # -- Enable or disable Ingress for mcpx-webapp services

@@ -48,8 +48,8 @@ tests:
 
   - it: honors custom limits
     set:
-      mcpxAuditLog.retentionDays: 7
-      mcpxAuditLog.maxEventsPerOwner: 1000
+      auditLog.mcpx.retentionDays: 7
+      auditLog.mcpx.maxEventsPerOwner: 1000
     documentSelector:
       path: metadata.name
       value: my-release-lunar-mcpx-webapp-prune-mcpx-audit-events
@@ -78,7 +78,7 @@ tests:
 
   - it: is not rendered when the schedule is empty
     set:
-      mcpxAuditLog.pruneCronSchedule: ""
+      auditLog.mcpx.pruneCronSchedule: ""
     asserts:
       # The always-on db-ses-rtn and the default prune-audit-logs CronJobs remain.
       - hasDocuments:
