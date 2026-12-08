@@ -1,0 +1,48 @@
+name: Chart PR guards
+
+on:
+  pull_request:
+    paths:
+      - "charts/**/README.md"
+      - "charts/**/values.yaml"
+
+jobs:
+  fail-on-readme-change:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: README.md is auto-generated — edit README.tpl.md instead
+        run: |
+          # HEAD is the PR merge commit; HEAD^1 is the base it merges into.
+          changed=$(git diff --name-only HEAD^1 HEAD -- 'charts/*/README.md')
+          [ -z "$changed" ] && exit 0
+          for readme in $changed; do
+            echo "::error file=$readme::README.md is auto-generated from README.tpl.md by the release workflow. Edit README.tpl.md instead."
+          done
+          exit 1
+
+  fail-on-values-without-schema:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: A values.yaml change comes with its values.schema.json change
+        run: |
+          # Parsed and key-sorted, so comment and formatting edits compare equal.
+          normalize() { yq -o=json 'sort_keys(..)'; }
+          failed=0
+          for values in $(git diff --name-only HEAD^1 HEAD -- 'charts/*/values.yaml'); do
+            schema="$(dirname "$values")/values.schema.json"
+            [ -f "$schema" ] || continue
+            before=$(git show "HEAD^1:$values" 2>/dev/null | normalize || true)
+            after=$(normalize < "$values")
+            [ "$before" = "$after" ] && continue
+            if git diff --quiet HEAD^1 HEAD -- "$schema"; then
+              echo "::error file=$values::$values changed beyond comments, but $schema did not. Add or update the schema entry for each new or changed key."
+              failed=1
+            fi
+          done
+          exit $failed
