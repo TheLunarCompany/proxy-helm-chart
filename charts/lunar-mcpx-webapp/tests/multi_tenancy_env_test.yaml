@@ -1,0 +1,196 @@
+suite: multi-tenancy env on webserver, auth-bff and router
+templates:
+  - templates/lunar-webserver-deployment.yaml
+  - templates/lunar-auth-bff-deployment.yaml
+  - templates/lunar-hive-router-deployment.yaml
+
+tests:
+  - it: omits both vars by default
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+          any: true
+
+  - it: omits both vars on auth-bff and router by default
+    release:
+      name: my-release
+    templates:
+      - templates/lunar-auth-bff-deployment.yaml
+      - templates/lunar-hive-router-deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+          any: true
+
+  - it: writes default-prefix templates on the domain into webserver and auth-bff
+    release:
+      name: my-release
+    templates:
+      - templates/lunar-webserver-deployment.yaml
+      - templates/lunar-auth-bff-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: '{"admin":"admin-{tenant}.aigateway.example.com","app":"app-{tenant}.aigateway.example.com","auth":"auth-{tenant}.aigateway.example.com","router":"{tenant}.aigateway.example.com","ui":"ui-{tenant}.aigateway.example.com"}'
+
+  - it: uses custom prefixes
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: lunar.dev
+      multiTenancy.hostPrefixes.admin: mcpx-admin
+      multiTenancy.hostPrefixes.app: mcpx-webserver
+      multiTenancy.hostPrefixes.auth: mcpx-auth
+      multiTenancy.hostPrefixes.ui: mcpx-ui
+      multiTenancy.hostPrefixes.router: mcpx
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: '{"admin":"mcpx-admin-{tenant}.lunar.dev","app":"mcpx-webserver-{tenant}.lunar.dev","auth":"mcpx-auth-{tenant}.lunar.dev","router":"mcpx-{tenant}.lunar.dev","ui":"mcpx-ui-{tenant}.lunar.dev"}'
+
+  - it: sets only MULTI_TENANCY on the router
+    release:
+      name: my-release
+    template: templates/lunar-hive-router-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+          any: true
+
+  - it: keeps the vars out of the webserver migration init container
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+          any: true
+
+  - it: fails when enabled without a domain
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "multiTenancy.domain is required when multiTenancy.enabled is true"
+
+  - it: refuses a wildcard domain
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: "*.example.com"
+    asserts:
+      - failedTemplate: {}
+
+  - it: defers to global.extraEnvVars for both names
+    release:
+      name: my-release
+    templates:
+      - templates/lunar-webserver-deployment.yaml
+      - templates/lunar-auth-bff-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+      global.extraEnvVars:
+        - name: MULTI_TENANCY
+          value: "1"
+        - name: MULTI_TENANCY_HOST_TEMPLATES
+          value: "from-global"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "1"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: "from-global"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: '{"admin":"admin-{tenant}.aigateway.example.com","app":"app-{tenant}.aigateway.example.com","auth":"auth-{tenant}.aigateway.example.com","router":"{tenant}.aigateway.example.com","ui":"ui-{tenant}.aigateway.example.com"}'
+
+  - it: defers to the service's own extraEnvVars
+    release:
+      name: my-release
+    template: templates/lunar-auth-bff-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+      auth.extraEnvVars:
+        - name: MULTI_TENANCY_HOST_TEMPLATES
+          value: "from-auth"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: "from-auth"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: '{"admin":"admin-{tenant}.aigateway.example.com","app":"app-{tenant}.aigateway.example.com","auth":"auth-{tenant}.aigateway.example.com","router":"{tenant}.aigateway.example.com","ui":"ui-{tenant}.aigateway.example.com"}'

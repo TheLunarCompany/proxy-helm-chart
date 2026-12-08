@@ -2,6 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "$defs": {
+    "hostPrefix": {
+      "type": "string",
+      "description": "Lowercase DNS label text placed before \"-{tenant}\". Empty for a bare \"{tenant}\" label.",
+      "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
     "pdb": {
       "type": "object",
       "description": "PodDisruptionBudget for this deployment. Requires replicaCount >= 2 when enabled",
@@ -674,6 +679,36 @@
       "type": "boolean",
       "description": "On webserver start, update every MCPX instance to this release's MCPX version. Version only; per-instance settings are kept. Runs on every start, a no-op when aligned. Sets MCPX_AUTO_ALIGN_INSTANCES on the webserver.",
       "default": false
+    },
+    "multiTenancy": {
+      "type": "object",
+      "description": "Serve many tenants from one install, each tenant on its own hostnames.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Sets MULTI_TENANCY on the webserver, auth-bff and router, and MULTI_TENANCY_HOST_TEMPLATES on the webserver and auth-bff. Either is skipped when extraEnvVars already sets it.",
+          "default": false
+        },
+        "domain": {
+          "type": "string",
+          "description": "The install's domain, e.g. aigateway.example.com. Required when enabled.",
+          "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$",
+          "default": ""
+        },
+        "hostPrefixes": {
+          "type": "object",
+          "description": "Each surface's hostname is \"<prefix>-{tenant}.<domain>\", or \"{tenant}.<domain>\" when the prefix is empty.",
+          "additionalProperties": false,
+          "properties": {
+            "admin": { "$ref": "#/$defs/hostPrefix", "default": "admin" },
+            "app": { "$ref": "#/$defs/hostPrefix", "default": "app" },
+            "auth": { "$ref": "#/$defs/hostPrefix", "default": "auth" },
+            "ui": { "$ref": "#/$defs/hostPrefix", "default": "ui" },
+            "router": { "$ref": "#/$defs/hostPrefix", "default": "" }
+          }
+        }
+      }
     },
     "auditLog": {
       "type": "object",
