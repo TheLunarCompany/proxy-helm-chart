@@ -47,6 +47,45 @@ entries:
     version: v0.1.0
   lunar-mcpx-webapp:
   - annotations:
+      mcpxVersion: 0.5.15
+    apiVersion: v2
+    appVersion: 0.10.15
+    created: "2026-12-07T11:57:09.113447516Z"
+    description: A Helm chart to deploy Lunar MCPX to Kubernetes
+    digest: 8360c2d4fa021736e0d978c5f9b3538cb65c690023863cb75c3c1e130627ccc2
+    icon: https://storage.googleapis.com/lunar-webapp-assets/favicon/apple-touch-icon.png
+    name: lunar-mcpx-webapp
+    type: application
+    urls:
+    - https://github.com/TheLunarCompany/proxy-helm-chart/releases/download/lunar-mcpx-webapp-0.10.15/lunar-mcpx-webapp-0.10.15.tgz
+    version: 0.10.15
+  - annotations:
+      mcpxVersion: 0.5.14
+    apiVersion: v2
+    appVersion: 0.10.14
+    created: "2026-12-02T07:22:25.392131825Z"
+    description: A Helm chart to deploy Lunar MCPX to Kubernetes
+    digest: 764400e7ab752f4b737d81c0b3b8fc6c71c98ba861e7578a029e2c7657e4b687
+    icon: https://storage.googleapis.com/lunar-webapp-assets/favicon/apple-touch-icon.png
+    name: lunar-mcpx-webapp
+    type: application
+    urls:
+    - https://github.com/TheLunarCompany/proxy-helm-chart/releases/download/lunar-mcpx-webapp-0.10.14/lunar-mcpx-webapp-0.10.14.tgz
+    version: 0.10.14
+  - annotations:
+      mcpxVersion: 0.5.13
+    apiVersion: v2
+    appVersion: 0.10.13
+    created: "2026-11-30T08:02:42.875484179Z"
+    description: A Helm chart to deploy Lunar MCPX to Kubernetes
+    digest: be5b192b6b395a2661944146ba44c309b94c95c6da371c2cd1df8560a6140d6f
+    icon: https://storage.googleapis.com/lunar-webapp-assets/favicon/apple-touch-icon.png
+    name: lunar-mcpx-webapp
+    type: application
+    urls:
+    - https://github.com/TheLunarCompany/proxy-helm-chart/releases/download/lunar-mcpx-webapp-0.10.13/lunar-mcpx-webapp-0.10.13.tgz
+    version: 0.10.13
+  - annotations:
       mcpxVersion: 0.5.12
     apiVersion: v2
     appVersion: 0.10.12
@@ -2969,4 +3008,4 @@ entries:
     urls:
     - https://github.com/TheLunarCompany/proxy-helm-chart/releases/download/mcpx-hive-v0.1.0/mcpx-hive-v0.1.0.tgz
     version: v0.1.0
-generated: "2026-11-24T07:06:40.214348571Z"
+generated: "2026-12-07T11:57:09.114496497Z"

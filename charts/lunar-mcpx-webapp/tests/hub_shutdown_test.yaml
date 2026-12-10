@@ -1,0 +1,61 @@
+suite: hub shutdown grace and rollout
+templates:
+  - templates/lunar-hub-deployment.yaml
+
+tests:
+  - it: gives the pod and the hub the same 30s grace by default
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 30
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HUB_SHUTDOWN_GRACE_SECONDS
+            value: "30"
+
+  - it: sets both from hub.shutdownGraceSeconds
+    set:
+      hub.shutdownGraceSeconds: 90
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 90
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HUB_SHUTDOWN_GRACE_SECONDS
+            value: "90"
+
+  - it: fails below the 10s the hub needs to drain
+    set:
+      hub.shutdownGraceSeconds: 5
+    asserts:
+      - failedTemplate:
+          errorPattern: "hub.shutdownGraceSeconds is 5"
+
+  - it: replaces pods with a ready one first when no strategy is set
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 1
+              maxUnavailable: 0
+
+  - it: keeps global.strategy over the hub default
+    set:
+      global.strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 0
+              maxUnavailable: 1

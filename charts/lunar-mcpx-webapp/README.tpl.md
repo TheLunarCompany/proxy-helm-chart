@@ -304,6 +304,26 @@ replicas that starts a third pod during every rollout, and the HPA's `maxReplica
 adds a full pool's worth of Postgres connections; `maxSurge: 0` keeps a rollout within the steady-state
 count. With a single replica, `maxSurge: 0` means downtime while the pod is replaced.
 
+The hub is the exception to that default: with neither `hub.strategy` nor `global.strategy` set, it
+renders `maxSurge: 1`, `maxUnavailable: 0`. A hub pod closes its MCPX sockets when it shuts down so
+they reconnect, and a ready pod should be there to take them. A `global.strategy` like the example
+above applies to the hub too; give the hub its own `strategy` with `maxUnavailable: 0` to keep it
+up during rollouts.
+
+### Hub Shutdown
+
+`hub.shutdownGraceSeconds` (default `30`, minimum `10`) sets both the hub pod's
+`terminationGracePeriodSeconds` and the hub's `HUB_SHUTDOWN_GRACE_SECONDS`, so the two cannot drift
+apart. On SIGTERM the hub keeps 5s for its cleanups (ClickHouse flush, Redis, DB) and splits the rest:
+it keeps serving for a fifth of it while the endpoint removal spreads, closes its sockets evenly over
+the next half, then waits for their sessions to end until the time is up. Raise it as the number of
+MCPX instances per hub pod grows, so their reconnects stay spread out:
+
+```yaml
+hub:
+  shutdownGraceSeconds: 60
+```
+
 ### Admin DB Migration Jobs
 
 This chart includes four **suspended CronJobs** for DB migration management. They never run automatically — admins create one-off jobs from them using `kubectl create job`.
@@ -583,6 +603,38 @@ autoUpdateInstances: true
         value: "true"
   ```
 
+### Multi-tenancy
+
+Off by default. One install serves many tenants, and each tenant has its own hostnames on the
+install's domain.
+
+```yaml
+multiTenancy:
+  enabled: true
+  domain: aigateway.example.com
+```
+
+- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
+  goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
+- **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
+  empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
+  and `acme` on the domain. Change them under `multiTenancy.hostPrefixes`:
+  ```yaml
+  multiTenancy:
+    enabled: true
+    domain: example.com
+    hostPrefixes:
+      admin: mcpx-admin
+      app: mcpx-webserver
+      auth: mcpx-auth
+      ui: mcpx-ui
+      router: mcpx
+  ```
+- **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
+  sets the URLs and CORS origins.
+- **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
+  the chart leaves that one to it.
+
 ### Audit Log Pruning
 
 The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_logs` table so it doesn't grow unbounded. It is **enabled by default**, running daily at noon and removing rows older than `auditLog.retentionDays` (60 by default).
@@ -602,6 +654,35 @@ The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_log
   ```yaml
   auditLog:
     pruneCronSchedule: ""
+  ```
+
+### MCPX Audit Log Pruning
+
+The `prune-mcpx-audit-events` CronJob keeps the `mcpx_audit_events` table (the history behind the MCPX UI's Audit Log page) bounded. It is **enabled by default**, running hourly. Each run deletes events older than `auditLog.mcpx.retentionDays` (14 by default) and, per owner, every event beyond the newest `auditLog.mcpx.maxEventsPerOwner` (5000 by default). These limits are separate from `auditLog.retentionDays`, which applies to the admin audit log.
+
+- Change how many days of history to keep:
+  ```yaml
+  auditLog:
+    mcpx:
+      retentionDays: 30
+  ```
+- Change how many events each owner keeps:
+  ```yaml
+  auditLog:
+    mcpx:
+      maxEventsPerOwner: 10000
+  ```
+- Turn one limit off by setting it to `0`:
+  ```yaml
+  auditLog:
+    mcpx:
+      maxEventsPerOwner: 0
+  ```
+- Disable the CronJob entirely by leaving the schedule empty:
+  ```yaml
+  auditLog:
+    mcpx:
+      pruneCronSchedule: ""
   ```
 
 ### ClickHouse (Event Store Analytics)

@@ -377,7 +377,18 @@ hub:
   hpa: {}
 
   # -- strategy overrides global.strategy for this deployment (the whole object, not field by field).
+  # With neither set, the hub renders RollingUpdate with maxSurge 1 and maxUnavailable 0: on
+  # shutdown a hub pod closes its MCPX sockets for them to reconnect, so a ready pod should be
+  # there to take them. A strategy with maxUnavailable above 0 (such as the global example of
+  # maxSurge 0, maxUnavailable 1) takes a single-replica hub down for every rollout.
   strategy: {}
+
+  # -- shutdownGraceSeconds sets both the pod's terminationGracePeriodSeconds and the hub's
+  # HUB_SHUTDOWN_GRACE_SECONDS. On SIGTERM the hub keeps 5s for its cleanups and splits the
+  # rest: it keeps serving for a while, closes its sockets spread over a window, then waits
+  # for their sessions to end. Raise it with the number of MCPX instances per hub pod, so
+  # their reconnects stay spread out. Minimum 10.
+  shutdownGraceSeconds: 30
 
   # -- Set pod resource requests & limits
   resources:
@@ -1352,12 +1363,36 @@ hibernation:
 # Version only; per-instance settings are kept. Runs on every start, a no-op when aligned.
 autoUpdateInstances: false
 
+# Serve many tenants from one install, each tenant on its own hostnames.
+multiTenancy:
+  # Sets MULTI_TENANCY on the webserver, auth-bff and router, and MULTI_TENANCY_HOST_TEMPLATES
+  # on the webserver and auth-bff. Either is skipped when extraEnvVars already sets it.
+  enabled: false
+  # The install's domain, e.g. aigateway.example.com. Required when enabled.
+  domain: ""
+  # Each surface's hostname is "<prefix>-{tenant}.<domain>", or "{tenant}.<domain>" when the prefix is empty.
+  hostPrefixes:
+    admin: admin
+    app: app
+    auth: auth
+    ui: ui
+    router: ""
+
 auditLog:
   # Cron schedule for the audit-log pruning job (e.g. "0 12 * * *").
   # Enabled by default (daily at noon). Leave empty to disable the CronJob.
   pruneCronSchedule: "0 12 * * *"
   # Delete audit_logs rows older than this many days. 0 disables pruning.
   retentionDays: 60
+  # MCPX audit events (the MCPX UI's Audit Log page), pruned by their own CronJob.
+  mcpx:
+    # Cron schedule for pruning MCPX audit events. Enabled by default (hourly).
+    # Leave empty to disable the CronJob.
+    pruneCronSchedule: "0 * * * *"
+    # Delete events older than this many days. 0 disables the age limit.
+    retentionDays: 14
+    # Keep at most this many newest events per owner. 0 disables the cap.
+    maxEventsPerOwner: 5000
 
 ingress:
   # -- Enable or disable Ingress for mcpx-webapp services

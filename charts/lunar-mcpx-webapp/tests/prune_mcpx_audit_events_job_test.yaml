@@ -1,0 +1,85 @@
+suite: Prune MCPX Audit Events Job
+templates:
+  - templates/lunar-jobs-cronjob.yaml
+
+release:
+  name: my-release
+
+tests:
+  - it: is enabled by default with the hourly schedule
+    documentSelector:
+      path: metadata.name
+      value: my-release-lunar-mcpx-webapp-prune-mcpx-audit-events
+    asserts:
+      - isKind:
+          of: CronJob
+      - equal:
+          path: spec.schedule
+          value: "0 * * * *"
+      - equal:
+          path: spec.concurrencyPolicy
+          value: Forbid
+
+  - it: runs the prune-mcpx-audit-events command
+    documentSelector:
+      path: metadata.name
+      value: my-release-lunar-mcpx-webapp-prune-mcpx-audit-events
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].args
+          value:
+            - prune-mcpx-audit-events
+
+  - it: sets both limits from the defaults
+    documentSelector:
+      path: metadata.name
+      value: my-release-lunar-mcpx-webapp-prune-mcpx-audit-events
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MCPX_AUDIT_RETENTION_DAYS
+            value: "14"
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MCPX_AUDIT_MAX_EVENTS_PER_OWNER
+            value: "5000"
+
+  - it: honors custom limits
+    set:
+      auditLog.mcpx.retentionDays: 7
+      auditLog.mcpx.maxEventsPerOwner: 1000
+    documentSelector:
+      path: metadata.name
+      value: my-release-lunar-mcpx-webapp-prune-mcpx-audit-events
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MCPX_AUDIT_RETENTION_DAYS
+            value: "7"
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MCPX_AUDIT_MAX_EVENTS_PER_OWNER
+            value: "1000"
+
+  - it: does not set the admin trail's retention variable
+    documentSelector:
+      path: metadata.name
+      value: my-release-lunar-mcpx-webapp-prune-mcpx-audit-events
+    asserts:
+      - notContains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: AUDIT_LOG_RETENTION_DAYS
+            value: "60"
+
+  - it: is not rendered when the schedule is empty
+    set:
+      auditLog.mcpx.pruneCronSchedule: ""
+    asserts:
+      # The always-on db-ses-rtn and the default prune-audit-logs CronJobs remain.
+      - hasDocuments:
+          count: 2

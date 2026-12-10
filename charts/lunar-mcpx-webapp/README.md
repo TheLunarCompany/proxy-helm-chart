@@ -304,6 +304,26 @@ replicas that starts a third pod during every rollout, and the HPA's `maxReplica
 adds a full pool's worth of Postgres connections; `maxSurge: 0` keeps a rollout within the steady-state
 count. With a single replica, `maxSurge: 0` means downtime while the pod is replaced.
 
+The hub is the exception to that default: with neither `hub.strategy` nor `global.strategy` set, it
+renders `maxSurge: 1`, `maxUnavailable: 0`. A hub pod closes its MCPX sockets when it shuts down so
+they reconnect, and a ready pod should be there to take them. A `global.strategy` like the example
+above applies to the hub too; give the hub its own `strategy` with `maxUnavailable: 0` to keep it
+up during rollouts.
+
+### Hub Shutdown
+
+`hub.shutdownGraceSeconds` (default `30`, minimum `10`) sets both the hub pod's
+`terminationGracePeriodSeconds` and the hub's `HUB_SHUTDOWN_GRACE_SECONDS`, so the two cannot drift
+apart. On SIGTERM the hub keeps 5s for its cleanups (ClickHouse flush, Redis, DB) and splits the rest:
+it keeps serving for a fifth of it while the endpoint removal spreads, closes its sockets evenly over
+the next half, then waits for their sessions to end until the time is up. Raise it as the number of
+MCPX instances per hub pod grows, so their reconnects stay spread out:
+
+```yaml
+hub:
+  shutdownGraceSeconds: 60
+```
+
 ### Admin DB Migration Jobs
 
 This chart includes four **suspended CronJobs** for DB migration management. They never run automatically — admins create one-off jobs from them using `kubectl create job`.
@@ -664,13 +684,13 @@ kubectl exec -it <release>-clickhouse-0 -n <namespace> -- clickhouse-client \
 
 Minimal deployment with embedded Postgresql and Redis
 ```bash
-helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.12 --set postgres.enabled=true --set redis.enabled=true
+helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.15 --set postgres.enabled=true --set redis.enabled=true
 ```
 
 Alternatively, you may work with a separate values file to handle values override just like any other Helm chart:
 
 ```bash
-helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.12  -f ./values-override.yaml
+helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.15  -f ./values-override.yaml
 ```
 
 ### MCPX runtime auth
