@@ -25,6 +25,10 @@ auth:
   extraEnvFromSecrets:
     - mcpx-webapp-oidc
 
+identityBroker:
+  extraEnvFromSecrets:
+    - mcpx-webapp-oidc
+
 controller:
   replicaCount: 2
 

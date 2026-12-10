@@ -116,6 +116,8 @@ It is possible to supply this variables using several different techniques:
         secretName: my-google-adc   # any secret name that holds the SA key JSON
 
     identityBroker:
+      extraEnvFromSecrets:
+        - mcpx-webapp-oidc
       googleApplicationCredentials:
         secretName: my-google-adc   # same or a different secret — name is yours
     ```
@@ -220,7 +222,7 @@ global:
 
 ### Pod Disruption Budgets
 
-Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`) can get a PodDisruptionBudget
+Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`, `identityBroker`) can get a PodDisruptionBudget
 to keep it available during node drains and cluster upgrades. Set the default under `global.pdb`, and
 override per service with the same fields (`enabled`, `maxUnavailable`, `minAvailable`); service-level
 settings win:
@@ -249,7 +251,7 @@ evicted at all.
 
 ### Horizontal Pod Autoscalers
 
-Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`) can get a
+Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`, `identityBroker`) can get a
 HorizontalPodAutoscaler scaling on CPU/memory utilization. Set the default under `global.hpa`,
 override per service with the same fields; service-level wins:
 
@@ -497,7 +499,7 @@ kubectl create job migrate-tgs-$(date +%s) \
 
 The identity broker is mandatory for admin, runtime and MCP OAuth login, IdP token refresh, logout and provider group retrieval. auth-bff retains product role mapping, sessions and MCP token issuance. auth-bff and webserver require `IDENTITY_BROKER_URL`; the chart always points both at the internal broker.
 
-Omit `identityBroker.enabled`. Existing `true` values are accepted and ignored; `false` fails rendering and points to the upgrade notes in the release changelog. The existing customer upgrade notes are **broker-upgrade-notes.pdf**, attached to [AIGW-772](https://app.clickup.com/t/z91dg5f860); they are not changed by this chart.
+Omit `identityBroker.enabled`. Existing `true` values are accepted and ignored; `false` fails rendering and points to the upgrade notes in the release changelog. The mandatory broker participates in global HPA and PDB settings. If `global.pdb.enabled` is true, set `identityBroker.replicaCount` to at least 2 or explicitly set `identityBroker.pdb.enabled: false`. The existing customer upgrade notes are **broker-upgrade-notes.pdf**, attached to [AIGW-772](https://app.clickup.com/t/z91dg5f860); they are not changed by this chart.
 
 The identity broker is the one internal service that talks to the identity provider for the AI Gateway products. auth-bff calls it to log users in, and the webserver calls it to save the runtime IdP settings; it has no ingress and no public URL. The chart points both at it (`IDENTITY_BROKER_URL`) for every install, and its NetworkPolicy lets only them in.
 
