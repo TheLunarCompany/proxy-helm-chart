@@ -66,6 +66,6 @@ tests:
     set:
       auditLog.pruneCronSchedule: ""
     asserts:
-      # Only the always-on db-ses-rtn CronJob remains (hibernation is disabled by default).
+      # The always-on db-ses-rtn and the default prune-mcpx-audit-events CronJobs remain (hibernation is disabled by default).
       - hasDocuments:
-          count: 1
+          count: 2
