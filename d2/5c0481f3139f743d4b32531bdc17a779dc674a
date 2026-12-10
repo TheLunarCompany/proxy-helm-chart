@@ -1,0 +1,26 @@
+charts/lunar-mcpx-webapp/README.tpl.md
+  h_8ca2d1456bf8b5 119-120,225,254,502
+charts/lunar-mcpx-webapp/examples/values-override/gcp-prod.yaml
+  h_8ca2d1456bf8b5 28-33
+charts/lunar-mcpx-webapp/examples/values-override/nginx-with-letsencrypt-prod.yaml
+  h_8ca2d1456bf8b5 25-28
+charts/lunar-mcpx-webapp/examples/values-override/nginx-with-private-ca.yaml
+  h_8ca2d1456bf8b5 28-31
+charts/lunar-mcpx-webapp/tests/pdb_test.yaml
+  h_8ca2d1456bf8b5 108-121
+deploy/terraform/charts/mcpx-webapp/config-examples/values-override/azure-agic.yaml
+  h_8ca2d1456bf8b5 25-28
+deploy/terraform/charts/mcpx-webapp/config-examples/values-override/generic-nginx-le.yaml
+  h_8ca2d1456bf8b5 25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "d25c0481f3139f743d4b32531bdc17a779dc674a",
+  "prompts": {},
+  "humans": {
+    "h_8ca2d1456bf8b5": {
+      "author": "amichaihadad <amichai.hadad@boomi.com>"
+    }
+  }
+}
