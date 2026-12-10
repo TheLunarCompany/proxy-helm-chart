@@ -1,0 +1,52 @@
+.github/workflows/chart-pr-guards.yml
+  h_8ca2d1456bf8b5 1,7,13-15,18-23,25-48
+charts/lunar-mcpx-webapp/Chart.yaml
+  h_8ca2d1456bf8b5 18,23,26
+charts/lunar-mcpx-webapp/Chart.yaml.bak
+  h_8ca2d1456bf8b5 18,23,26
+charts/lunar-mcpx-webapp/README.md
+  h_8ca2d1456bf8b5 307-326,687,693
+charts/lunar-mcpx-webapp/README.tpl.md
+  h_8ca2d1456bf8b5 307-326,606-637,659-687
+charts/lunar-mcpx-webapp/templates/_helpers.tpl
+  h_8ca2d1456bf8b5 227-270
+charts/lunar-mcpx-webapp/templates/lunar-auth-bff-deployment.yaml
+  h_8ca2d1456bf8b5 189-191
+charts/lunar-mcpx-webapp/templates/lunar-hive-router-deployment.yaml
+  h_8ca2d1456bf8b5 134-136
+charts/lunar-mcpx-webapp/templates/lunar-hub-deployment.yaml
+  h_8ca2d1456bf8b5 4-10,28,62,213-214
+charts/lunar-mcpx-webapp/templates/lunar-jobs-cronjob.yaml
+  h_8ca2d1456bf8b5 329-441
+charts/lunar-mcpx-webapp/templates/lunar-webserver-deployment.yaml
+  h_8ca2d1456bf8b5 253-254,266-269
+charts/lunar-mcpx-webapp/tests/hub_shutdown_test.yaml
+  h_8ca2d1456bf8b5 1-61
+charts/lunar-mcpx-webapp/tests/multi_tenancy_env_test.yaml
+  h_8ca2d1456bf8b5 1-196
+charts/lunar-mcpx-webapp/tests/prune_audit_logs_job_test.yaml
+  h_8ca2d1456bf8b5 69,71
+charts/lunar-mcpx-webapp/tests/prune_mcpx_audit_events_job_test.yaml
+  h_8ca2d1456bf8b5 1-85
+charts/lunar-mcpx-webapp/tests/strategy_test.yaml
+  h_8ca2d1456bf8b5 20,25-43
+charts/lunar-mcpx-webapp/tests/webserver_mcpx_public_url_test.yaml
+  h_8ca2d1456bf8b5 16,21-46
+charts/lunar-mcpx-webapp/values.schema.json
+  h_8ca2d1456bf8b5 5-9,679-708,722-744
+charts/lunar-mcpx-webapp/values.yaml
+  h_8ca2d1456bf8b5 380-383,386-392,1366-1380,1387-1395
+index.yaml
+  h_8ca2d1456bf8b5 49-87,3011
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "b2cb3cb5db207468d0cb0da59e0bd95f2c38aede",
+  "prompts": {},
+  "humans": {
+    "h_8ca2d1456bf8b5": {
+      "author": "amichaihadad <amichai.hadad@boomi.com>"
+    }
+  }
+}
