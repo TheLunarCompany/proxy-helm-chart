@@ -13,11 +13,37 @@ tests:
             name: MCPX_PUBLIC_URL
             value: "mcpx.example.com"
 
-  - it: omits MCPX_PUBLIC_URL when ingress is disabled
+  - it: fails when ingress is disabled and nothing sets MCPX_PUBLIC_URL
     release:
       name: my-release
     set:
       ingress.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.enabled is false, so the chart cannot derive MCPX_PUBLIC_URL"
+
+  - it: takes MCPX_PUBLIC_URL from webserver.extraEnvVars when ingress is disabled
+    release:
+      name: my-release
+    set:
+      ingress.enabled: false
+      webserver.extraEnvVars:
+        - name: MCPX_PUBLIC_URL
+          value: "router.custom.example.com"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MCPX_PUBLIC_URL
+            value: "router.custom.example.com"
+
+  - it: renders without MCPX_PUBLIC_URL when ingress is disabled on a multi-tenant install
+    release:
+      name: my-release
+    set:
+      ingress.enabled: false
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
