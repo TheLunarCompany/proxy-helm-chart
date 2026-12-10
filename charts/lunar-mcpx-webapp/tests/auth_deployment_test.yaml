@@ -72,15 +72,15 @@ tests:
           content:
             name: OIDC_REDIRECT_URI
 
-  - it: does not set IDENTITY_BROKER_URL by default
+  - it: sets IDENTITY_BROKER_URL by default
     asserts:
-      - notContains:
+      - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: IDENTITY_BROKER_URL
-          any: true
+            value: http://RELEASE-NAME-lunar-mcpx-webapp-identity-broker
 
-  - it: sets IDENTITY_BROKER_URL to the broker service when identityBroker is enabled
+  - it: sets IDENTITY_BROKER_URL to the broker service when legacy identityBroker.enabled is true
     set:
       identityBroker.enabled: true
     release:

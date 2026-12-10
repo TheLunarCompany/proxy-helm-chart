@@ -46,6 +46,8 @@ tests:
         replicaCount: 3
       admin:
         replicaCount: 3
+      identityBroker:
+        replicaCount: 3
       auth:
         replicaCount: 3
       router:
@@ -56,8 +58,8 @@ tests:
         replicaCount: 3
     asserts:
       - hasDocuments:
-          count: 7
-      - documentIndex: 6
+          count: 8
+      - documentIndex: 7
         equal:
           path: metadata.name
           value: my-release-lunar-mcpx-webapp-controller
@@ -76,6 +78,8 @@ tests:
       admin:
         pdb:
           enabled: false
+      identityBroker:
+        replicaCount: 3
       auth:
         replicaCount: 3
       router:
@@ -86,7 +90,7 @@ tests:
         replicaCount: 3
     asserts:
       - hasDocuments:
-          count: 6
+          count: 7
 
   - it: global pdb fails when a service has a single replica
     release:
@@ -155,7 +159,7 @@ tests:
           enabled: true
     asserts:
       - hasDocuments:
-          count: 7
+          count: 8
 
   - it: still fails on the replicaCount floor when hpa is not enabled for that service
     release:

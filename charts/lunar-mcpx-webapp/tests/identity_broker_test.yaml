@@ -7,28 +7,27 @@ release:
   name: my-release
 set:
   postgres.enabled: true
-  identityBroker.enabled: true
   identityBroker.products:
     - productId: mcpx
       redirectUris: ["https://auth.example.com/oauth/callback"]
       postLogoutRedirectUris: ["https://auth.example.com/logout/callback"]
 
 tests:
-  - it: renders nothing when disabled (the default)
+  - it: fails with upgrade guidance for legacy enabled false
     set:
       identityBroker.enabled: false
     template: templates/lunar-identity-broker-deployment.yaml
     asserts:
-      - hasDocuments:
-          count: 0
+      - failedTemplate:
+          errorMessage: "identityBroker.enabled: false is no longer supported: the identity broker is mandatory. See the upgrade notes in the release changelog."
 
-  - it: renders no service or network policy when disabled
+  - it: ignores legacy enabled true
+    template: templates/lunar-identity-broker-deployment.yaml
     set:
-      identityBroker.enabled: false
-    template: templates/lunar-identity-broker-service.yaml
+      identityBroker.enabled: true
     asserts:
-      - hasDocuments:
-          count: 0
+      - isKind:
+          of: Deployment
 
   - it: runs the migrations in an initContainer from the same image, without npx
     template: templates/lunar-identity-broker-deployment.yaml

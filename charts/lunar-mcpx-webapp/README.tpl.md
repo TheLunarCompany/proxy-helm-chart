@@ -475,9 +475,11 @@ kubectl create job migrate-tgs-$(date +%s) \
 
 ### Identity broker
 
-> **Logins only, for now.** Turned on, every auth-bff login goes through the broker: admins, knowledge workers (runtime) and MCP clients (OAuth), plus the Boomi session refresh. The webserver also saves the runtime IdP settings at the broker. Role lookups and group sync stay on auth-bff. The runtime door needs an `appVersion` built with the runtime door PR in lunar-private. Keep `identityBroker.enabled: false` until a release says otherwise.
+The identity broker is mandatory for admin, runtime and MCP OAuth login, IdP token refresh, logout and provider group retrieval. auth-bff retains product role mapping, sessions and MCP token issuance. auth-bff and webserver require `IDENTITY_BROKER_URL`; the chart always points both at the internal broker.
 
-The identity broker is the one internal service that talks to the identity provider for the AI Gateway products. auth-bff calls it to log users in, and the webserver calls it to save the runtime IdP settings; it has no ingress and no public URL. The chart points both at it (`IDENTITY_BROKER_URL`) when it is on, and its NetworkPolicy lets only them in.
+Omit `identityBroker.enabled`. Existing `true` values are accepted and ignored; `false` fails rendering and points to the upgrade notes in the release changelog. The existing customer upgrade notes are **broker-upgrade-notes.pdf**, attached to [AIGW-772](https://app.clickup.com/t/z91dg5f860); they are not changed by this chart.
+
+The identity broker is the one internal service that talks to the identity provider for the AI Gateway products. auth-bff calls it to log users in, and the webserver calls it to save the runtime IdP settings; it has no ingress and no public URL. The chart points both at it (`IDENTITY_BROKER_URL`) for every install, and its NetworkPolicy lets only them in.
 
 The broker encrypts the stored runtime IdP secret with the install's `ENCRYPTION_KEY`, the same one the webserver uses. It reads it from `global`, like the webserver: `global.encryptionKey`, or a secret in `global.extraEnvFromSecrets`.
 
@@ -495,7 +497,6 @@ global:
   extraEnvFromSecrets:
     - mcpx-webapp-oidc       # holds OIDC_CLIENT_ID, OIDC_CLIENT_SECRET
 identityBroker:
-  enabled: true
   extraEnvFromSecrets:
     - identity-broker-db     # holds AI_GATEWAY_SHARED_DATABASE_URL (external Postgres only)
   # Optional if using GCP workspace for OIDC — secretName is any secret you provide
@@ -515,28 +516,6 @@ identityBroker:
 - Database: its own Postgres schema (`<product schema>_auth`), read from `AI_GATEWAY_SHARED_DATABASE_URL`, never `DATABASE_URL`. The chart provides it for the embedded Postgres; with an external one, put it in a secret listed in `extraEnvFromSecrets`.
 - `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under the origin of `OIDC_REDIRECT_URI` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `OIDC_REDIRECT_URI` in a secret, set `products` too: the chart can't read it.
 - A NetworkPolicy lets only auth-bff pods reach it, plus `networkPolicy.extraFrom`. It has no other guard, so keep it on in clusters that enforce NetworkPolicies.
-
-### Move Runtime IdP Role Mappings
-
-With the identity broker on, the runtime IdP's role mappings move from the `RUNTIME_IDP_PROVIDER` system-config key to a per-tenant table. Installs that saved a runtime IdP before upgrading to an `appVersion` with that change keep their mappings in the key, which the new code no longer reads: until this job runs, their runtime logins get the design-time mappings, so a runtime admin comes in as a member. Run it **once after upgrading**. Two **suspended CronJobs**, rendered only with `identityBroker.enabled`; they never run automatically. It is **idempotent**: it never overwrites mappings saved after the upgrade, and a second run changes nothing.
-
-| CronJob | Purpose |
-|:--------|:--------|
-| `<release>-move-idp-mappings-dry` | Reports what it would do: nothing to move, copy the mappings, or keep the newer ones (no changes) |
-| `<release>-move-idp-mappings-execute` | **Copies** the mappings to the default tenant's row and deletes the `RUNTIME_IDP_PROVIDER` key |
-
-**Before running it**, check that the broker holds the runtime IdP: the Admin UI's runtime IdP settings show one. If they show none, skip the job on that install: the key is then the only copy of the IdP's settings and client secret, and the job would delete it.
-
-**Run a dry run, then execute:**
-```bash
-kubectl create job move-idp-mappings-dry-$(date +%s) \
-  --from=cronjob/<release>-move-idp-mappings-dry -n <namespace>
-
-kubectl create job move-idp-mappings-execute-$(date +%s) \
-  --from=cronjob/<release>-move-idp-mappings-execute -n <namespace>
-```
-
-> **Note:** Run it right after the upgrade, before anyone changes the runtime IdP settings. Clearing the runtime IdP leaves the key behind, so a clear before the run gets its mappings back from the job, for a tenant with no runtime IdP.
 
 ### Hibernation
 
