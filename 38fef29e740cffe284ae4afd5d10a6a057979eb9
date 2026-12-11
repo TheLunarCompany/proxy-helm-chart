@@ -1,0 +1,28 @@
+charts/lunar-mcpx-webapp/README.tpl.md
+  h_8ca2d1456bf8b5 478,480-482
+charts/lunar-mcpx-webapp/templates/lunar-identity-broker-deployment.yaml
+  h_8ca2d1456bf8b5 1-5
+charts/lunar-mcpx-webapp/tests/auth_deployment_test.yaml
+  h_8ca2d1456bf8b5 75,77,81,83
+charts/lunar-mcpx-webapp/tests/hpa_test.yaml
+  h_8ca2d1456bf8b5 91-92,109
+charts/lunar-mcpx-webapp/tests/identity_broker_test.yaml
+  h_8ca2d1456bf8b5 16,21-22,24-25,27,29-30
+charts/lunar-mcpx-webapp/tests/pdb_test.yaml
+  h_8ca2d1456bf8b5 49-50,61-62,81-82,93,162
+charts/lunar-mcpx-webapp/tests/webserver_identity_broker_test.yaml
+  h_8ca2d1456bf8b5 6,8,12,14
+charts/lunar-mcpx-webapp/values.yaml
+  h_8ca2d1456bf8b5 708
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "38fef29e740cffe284ae4afd5d10a6a057979eb9",
+  "prompts": {},
+  "humans": {
+    "h_8ca2d1456bf8b5": {
+      "author": "amichaihadad <amichai.hadad@boomi.com>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+charts/lunar-mcpx-webapp/templates/lunar-identity-broker-deployment.yaml
+  h_8ca2d1456bf8b5 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "666182fc1e4ea06b1edf3b8ae81108e20054a84b",
+  "prompts": {},
+  "humans": {
+    "h_8ca2d1456bf8b5": {
+      "author": "amichaihadad <amichai.hadad@boomi.com>"
+    }
+  }
+}

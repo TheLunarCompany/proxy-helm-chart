@@ -1,0 +1,19 @@
+charts/lunar-mcpx-webapp/values.schema.json
+  s_fc196a0ab7ccca::t_f66520aa6acdd2 729-750
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "ffad4fb6ed1545b35fe14bdcb56b95f517655784",
+  "prompts": {},
+  "sessions": {
+    "s_fc196a0ab7ccca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f928123e-8ce2-4a1f-bc41-69f1129ec5d3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prashant Kumar <prashant.kumar@boomi.com>"
+    }
+  }
+}
