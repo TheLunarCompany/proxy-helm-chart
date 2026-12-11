@@ -1,4 +1,8 @@
-{{- if .Values.identityBroker.enabled }}
+{{- if hasKey .Values.identityBroker "enabled" -}}
+{{- if and (kindIs "bool" .Values.identityBroker.enabled) (not .Values.identityBroker.enabled) -}}
+{{- fail "identityBroker.enabled: false is no longer supported: the identity broker is mandatory. See the upgrade notes in the release changelog." -}}
+{{- end -}}
+{{- end -}}
 {{- $fullname := include "lunar-mcpx-webapp.fullname" . -}}
 {{- $tolerations := concat .Values.global.tolerations .Values.identityBroker.tolerations -}}
 {{- $repository := include "lunar-mcpx-webapp.webappImage" (dict "repo" .Values.identityBroker.image.repository "context" .) -}}
@@ -220,4 +224,3 @@ spec:
       {{- with coalesce .Values.identityBroker.priorityClassName .Values.global.priorityClassName }}
       priorityClassName: {{ . }}
       {{- end }}
-{{- end }}

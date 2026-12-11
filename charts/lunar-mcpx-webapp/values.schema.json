@@ -336,10 +336,6 @@
     "identityBroker": {
       "type": "object",
       "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": false
-        },
         "pdb": {
           "$ref": "#/$defs/pdb"
         },

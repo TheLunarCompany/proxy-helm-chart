@@ -1,4 +1,3 @@
-{{- if .Values.identityBroker.enabled }}
 {{- $fullname := include "lunar-mcpx-webapp.fullname" . -}}
 # Internal only: no ingress, no BackendConfig.
 apiVersion: v1
@@ -60,5 +59,4 @@ spec:
       ports:
         - protocol: TCP
           port: http
-{{- end }}
 {{- end }}
