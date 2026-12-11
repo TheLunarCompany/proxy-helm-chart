@@ -31,7 +31,7 @@ auth:
       value: ""
     - name: OIDC_ISSUER
       value: ""
-    - name: OIDC_REDIRECT_URI
+    - name: PUBLIC_URL
       value: ""
     - name: OIDC_JWKS_URI
       value: ""

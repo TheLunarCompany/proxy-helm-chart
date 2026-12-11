@@ -199,13 +199,14 @@ capabilities:
 {{- end }}
 
 {{/*
-auth-bff's public origin: from an OIDC_REDIRECT_URI set in global or auth
-extraEnvVars, else the first auth ingress domain. Empty when neither is known.
+auth-bff's public origin: from a PUBLIC_URL (or the deprecated OIDC_REDIRECT_URI)
+set in global or auth extraEnvVars, else the first auth ingress domain. Empty when
+neither is known.
 */}}
 {{- define "lunar-mcpx-webapp.authOrigin" -}}
 {{- $override := "" -}}
 {{- range concat (.Values.global.extraEnvVars | default (list)) (.Values.auth.extraEnvVars | default (list)) -}}
-{{- if and (eq .name "OIDC_REDIRECT_URI") .value -}}
+{{- if and (has .name (list "PUBLIC_URL" "OIDC_REDIRECT_URI")) .value -}}
 {{- $override = tpl .value $ -}}
 {{- end -}}
 {{- end -}}
@@ -221,7 +222,7 @@ extraEnvVars, else the first auth ingress domain. Empty when neither is known.
 The auth-defaults ConfigMap's data, also hashed into auth-bff's pod annotations.
 */}}
 {{- define "lunar-mcpx-webapp.authDefaults" -}}
-OIDC_REDIRECT_URI: {{ printf "https://%s/callback" (first .Values.ingress.domains.auth) | quote }}
+PUBLIC_URL: {{ include "lunar-mcpx-webapp.authOrigin" . | quote }}
 {{- end }}
 
 {{/*
@@ -276,7 +277,7 @@ callbacks under its public origin.
 {{- if .Values.identityBroker.products -}}
 {{- .Values.identityBroker.products | toJson -}}
 {{- else -}}
-{{- $origin := include "lunar-mcpx-webapp.authOrigin" . | required "identityBroker.products is required when ingress is off and no OIDC_REDIRECT_URI is set for auth" -}}
+{{- $origin := include "lunar-mcpx-webapp.authOrigin" . | required "identityBroker.products is required when ingress is off and no PUBLIC_URL is set for auth" -}}
 {{- list (dict
   "productId" "mcpx"
   "redirectUris" (list (print $origin "/callback") (print $origin "/runtime/callback") (print $origin "/oauth/callback"))
