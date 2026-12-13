@@ -541,9 +541,9 @@ identityBroker:
 
 ### Upgrading to a mandatory Identity Broker
 
-If the broker is already configured, no additional setup is needed. Otherwise, prepare it before upgrading to a release where it is mandatory:
+For installs not yet using the broker:
 
-1. For external PostgreSQL, run these four statements **in order**, as the database admin, in the existing database. Replace the placeholders; use a new strong, URL-safe password (for example, `openssl rand -hex 24`). The chart already supplies the database URL for embedded PostgreSQL.
+1. For external PostgreSQL, run these statements **in order** as the database admin in the existing database. Replace the placeholders and use a strong, URL-safe password. Embedded PostgreSQL is configured by the chart.
 
    ```sql
    CREATE ROLE aigw_shared WITH LOGIN PASSWORD '<new password>';
@@ -562,9 +562,9 @@ If the broker is already configured, no additional setup is needed. Otherwise, p
 
 3. **Copy**, without removing the originals, `auth.extraEnvVars` to `identityBroker.extraEnvVars` and `auth.extraEnvFromSecrets` to `identityBroker.extraEnvFromSecrets`. Settings under `global` already reach the broker.
 
-4. Upgrade, then run `kubectl get pods -n <namespace> | grep -E 'identity-broker|auth'` and confirm every pod is Running and ready. If a broker pod is in CrashLoopBackOff, inspect `kubectl logs -n <namespace> <pod>` for the missing setting. Log in once to verify authentication. No IdP redirect URI or MCP client changes are needed; existing logged-in users stay logged in. A one-time auth-bff `Startup sync failed` (`ECONNREFUSED`) during startup can resolve on the next group sync.
+4. Upgrade, confirm the broker and auth pods are Running and ready, then log in to verify authentication.
 
-These steps can also be completed ahead of the mandatory release on chart **0.10.12**, where `identityBroker.enabled: true` enables the broker. In the mandatory release, omit `enabled`: legacy `true` is accepted and ignored, while `false` is rejected. Disabling the broker to roll back applies **only before the mandatory release**; it is not a rollback option on the mandatory chart.
+On pre-mandatory chart **0.10.12**, set `identityBroker.enabled: true` before upgrading. On the mandatory release, omit it: legacy `true` is accepted and ignored; `false` is rejected. Disabling the broker for rollback applies **only before the mandatory release**.
 
 ### Hibernation
 
