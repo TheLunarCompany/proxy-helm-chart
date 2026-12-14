@@ -19,7 +19,7 @@ tests:
     template: templates/lunar-identity-broker-deployment.yaml
     asserts:
       - failedTemplate:
-          errorMessage: "identityBroker.enabled: false is no longer supported: the identity broker is mandatory. See the upgrade notes in the release changelog."
+          errorMessage: "identityBroker.enabled: false is no longer supported: the identity broker is mandatory. See https://github.com/TheLunarCompany/proxy-helm-chart/blob/gh-pages/charts/lunar-mcpx-webapp/README.tpl.md#upgrading-to-a-mandatory-identity-broker."
 
   - it: ignores legacy enabled true
     template: templates/lunar-identity-broker-deployment.yaml

@@ -499,7 +499,7 @@ kubectl create job migrate-tgs-$(date +%s) \
 
 The identity broker is mandatory for admin, runtime and MCP OAuth login, IdP token refresh, logout and provider group retrieval. auth-bff retains product role mapping, sessions and MCP token issuance. auth-bff and webserver require `IDENTITY_BROKER_URL`; the chart always points both at the internal broker.
 
-Omit `identityBroker.enabled`. Existing `true` values are accepted and ignored; `false` fails rendering and points to the upgrade notes in the release changelog. The mandatory broker participates in global HPA and PDB settings. If `global.pdb.enabled` is true, set `identityBroker.replicaCount` to at least 2 or explicitly set `identityBroker.pdb.enabled: false`. The existing customer upgrade notes are **broker-upgrade-notes.pdf**, attached to [AIGW-772](https://app.clickup.com/t/z91dg5f860); they are not changed by this chart.
+Omit `identityBroker.enabled`. Existing `true` values are accepted and ignored; `false` fails rendering. See [Upgrading to a mandatory Identity Broker](#upgrading-to-a-mandatory-identity-broker). The mandatory broker participates in global HPA and PDB settings. If `global.pdb.enabled` is true, set `identityBroker.replicaCount` to at least 2 or explicitly set `identityBroker.pdb.enabled: false`.
 
 The identity broker is the one internal service that talks to the identity provider for the AI Gateway products. auth-bff calls it to log users in, and the webserver calls it to save the runtime IdP settings; it has no ingress and no public URL. The chart points both at it (`IDENTITY_BROKER_URL`) for every install, and its NetworkPolicy lets only them in.
 
@@ -538,6 +538,33 @@ identityBroker:
 - Database: its own Postgres schema (`<product schema>_auth`), read from `AI_GATEWAY_SHARED_DATABASE_URL`, never `DATABASE_URL`. The chart provides it for the embedded Postgres; with an external one, put it in a secret listed in `extraEnvFromSecrets`.
 - `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under the origin of `OIDC_REDIRECT_URI` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `OIDC_REDIRECT_URI` in a secret, set `products` too: the chart can't read it.
 - A NetworkPolicy lets only auth-bff pods reach it, plus `networkPolicy.extraFrom`. It has no other guard, so keep it on in clusters that enforce NetworkPolicies.
+
+### Upgrading to a mandatory Identity Broker
+
+For installs not yet using the broker:
+
+1. For external PostgreSQL, run these statements **in order** as the database admin in the existing database. Replace the placeholders and use a strong, URL-safe password. Embedded PostgreSQL is configured by the chart.
+
+   ```sql
+   CREATE ROLE aigw_shared WITH LOGIN PASSWORD '<new password>';
+   GRANT aigw_shared TO <admin user running this>;
+   CREATE SCHEMA aigw_shared AUTHORIZATION aigw_shared;
+   GRANT CONNECT ON DATABASE <db> TO aigw_shared;
+   ```
+
+2. For external PostgreSQL, add `AI_GATEWAY_SHARED_DATABASE_URL` to the existing Kubernetes secret holding `DATABASE_URL`, listed under `global.extraEnvFromSecrets`:
+
+   ```text
+   postgresql://aigw_shared:<new password>@<host>:5432/<db>?schema=aigw_shared
+   ```
+
+   If the database requires TLS, append `&sslmode=no-verify`. Do not copy `connection_limit` from `DATABASE_URL`: the broker ignores it and opens up to 10 connections per pod. Use `identityBroker.db.poolMax` to change that limit.
+
+3. **Copy**, without removing the originals, `auth.extraEnvVars` to `identityBroker.extraEnvVars` and `auth.extraEnvFromSecrets` to `identityBroker.extraEnvFromSecrets`. Settings under `global` already reach the broker.
+
+4. Upgrade, confirm the broker and auth pods are Running and ready, then log in to verify authentication.
+
+On pre-mandatory chart **0.10.12**, set `identityBroker.enabled: true` before upgrading. On the mandatory release, omit it: legacy `true` is accepted and ignored; `false` is rejected. Disabling the broker for rollback applies **only before the mandatory release**.
 
 ### Hibernation
 
