@@ -664,6 +664,20 @@ multiTenancy:
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
   the chart leaves that one to it.
 
+### Router internal port
+
+The router serves agents on its router port and the webserver on a second, internal port
+(`router.internalPort`, default 4000). A call on the internal port runs as whatever tenant the caller
+names, so a NetworkPolicy lets only webserver pods reach it, plus `router.networkPolicy.extraFrom`.
+The router port stays open to all. Keep the policy on in clusters that enforce NetworkPolicies.
+
+```yaml
+router:
+  networkPolicy:
+    enabled: true
+    extraFrom: []            # callers besides the webserver, standard NetworkPolicy `from` peers
+```
+
 ### Audit Log Pruning
 
 The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_logs` table so it doesn't grow unbounded. It is **enabled by default**, running daily at noon and removing rows older than `auditLog.retentionDays` (60 by default).
