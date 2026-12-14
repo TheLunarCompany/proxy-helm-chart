@@ -264,7 +264,7 @@ spec:
           {{- end }}
           {{- end }}
           {{- if .Values.multiTenancy.enabled }}
-          {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.webserver.extraEnvVars "hostTemplates" true) | nindent 12 }}
+          {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.webserver.extraEnvVars) | nindent 12 }}
           {{- end }}
 
           {{- if .Values.global.extraEnvVars }}

@@ -244,11 +244,11 @@ domain, "<prefix>-{tenant}.<domain>", or "{tenant}.<domain>" for an empty prefix
 {{- end }}
 
 {{/*
-Multi-tenancy env for one service, when multiTenancy.enabled: MULTI_TENANCY,
-plus MULTI_TENANCY_HOST_TEMPLATES when hostTemplates is true. A name already set
-in global or the service's extraEnvVars is left to that entry.
+Multi-tenancy env for one service, when multiTenancy.enabled: MULTI_TENANCY
+and MULTI_TENANCY_HOST_TEMPLATES. A name already set in global or the service's
+extraEnvVars is left to that entry.
 Usage:
-{{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.auth.extraEnvVars "hostTemplates" true) | nindent 12 }}
+{{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.auth.extraEnvVars) | nindent 12 }}
 */}}
 {{- define "lunar-mcpx-webapp.multiTenancyEnv" -}}
 {{- $ctx := .context -}}
@@ -261,7 +261,7 @@ Usage:
 - name: MULTI_TENANCY
   value: "true"
 {{- end }}
-{{- if and .hostTemplates (not (has "MULTI_TENANCY_HOST_TEMPLATES" $names)) }}
+{{- if not (has "MULTI_TENANCY_HOST_TEMPLATES" $names) }}
 - name: MULTI_TENANCY_HOST_TEMPLATES
   value: {{ include "lunar-mcpx-webapp.multiTenancyHostTemplates" $ctx | squote }}
 {{- end }}
