@@ -1,0 +1,14 @@
+charts/lunar-mcpx-webapp/README.tpl.md
+  h_8ca2d1456bf8b5 544,546,565,567
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "b3b376f8e345001eaba9f43de547df981572a2d7",
+  "prompts": {},
+  "humans": {
+    "h_8ca2d1456bf8b5": {
+      "author": "amichaihadad <amichai.hadad@boomi.com>"
+    }
+  }
+}
