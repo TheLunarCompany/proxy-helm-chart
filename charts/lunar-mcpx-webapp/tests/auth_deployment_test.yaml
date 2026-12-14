@@ -70,7 +70,7 @@ tests:
       - notContains:
           path: spec.template.spec.containers[0].env
           content:
-            name: OIDC_REDIRECT_URI
+            name: AUTH_BFF_URL
 
   - it: sets IDENTITY_BROKER_URL by default
     asserts:
