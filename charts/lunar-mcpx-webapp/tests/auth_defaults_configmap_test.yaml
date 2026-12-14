@@ -3,10 +3,10 @@ templates:
   - templates/lunar-auth-bff-configmap.yaml
 
 tests:
-  - it: derives PUBLIC_URL from the auth ingress domain
+  - it: derives AUTH_BFF_URL from the auth ingress domain
     asserts:
       - equal:
-          path: data.PUBLIC_URL
+          path: data.AUTH_BFF_URL
           value: https://mcpx-auth.example.com
 
   - it: follows a deprecated OIDC_REDIRECT_URI in auth extraEnvVars
@@ -16,7 +16,7 @@ tests:
           value: https://login.example.com/callback
     asserts:
       - equal:
-          path: data.PUBLIC_URL
+          path: data.AUTH_BFF_URL
           value: https://login.example.com
 
   - it: renders no deprecated OIDC_REDIRECT_URI
