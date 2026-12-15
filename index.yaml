@@ -47,6 +47,19 @@ entries:
     version: v0.1.0
   lunar-mcpx-webapp:
   - annotations:
+      mcpxVersion: 0.5.16
+    apiVersion: v2
+    appVersion: 0.10.16
+    created: "2026-12-15T10:39:03.847574754Z"
+    description: A Helm chart to deploy Lunar MCPX to Kubernetes
+    digest: dd766064d7d92ef6ea73d05a6233971e92c1291815bd6b8994539bd7a67a53ec
+    icon: https://storage.googleapis.com/lunar-webapp-assets/favicon/apple-touch-icon.png
+    name: lunar-mcpx-webapp
+    type: application
+    urls:
+    - https://github.com/TheLunarCompany/proxy-helm-chart/releases/download/lunar-mcpx-webapp-0.10.16/lunar-mcpx-webapp-0.10.16.tgz
+    version: 0.10.16
+  - annotations:
       mcpxVersion: 0.5.15
     apiVersion: v2
     appVersion: 0.10.15
@@ -3008,4 +3021,4 @@ entries:
     urls:
     - https://github.com/TheLunarCompany/proxy-helm-chart/releases/download/mcpx-hive-v0.1.0/mcpx-hive-v0.1.0.tgz
     version: v0.1.0
-generated: "2026-12-07T11:57:09.114496497Z"
+generated: "2026-12-15T10:39:03.848163294Z"
