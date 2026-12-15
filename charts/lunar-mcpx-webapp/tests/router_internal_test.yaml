@@ -9,6 +9,9 @@ tests:
     template: templates/lunar-hive-router-service.yaml
     release:
       name: my-release
+    documentSelector:
+      path: kind
+      value: Service
     asserts:
       - contains:
           path: spec.ports
@@ -38,3 +41,86 @@ tests:
           content:
             name: ROUTER_INTERNAL_URL
             value: "http://my-release-lunar-mcpx-webapp-router:4000"
+
+  - it: network policy applies to the router pods
+    template: templates/lunar-hive-router-service.yaml
+    release:
+      name: my-release
+    documentSelector:
+      path: kind
+      value: NetworkPolicy
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app: my-release-lunar-mcpx-webapp-router
+            app.kubernetes.io/name: lunar-mcpx-webapp
+            app.kubernetes.io/instance: my-release
+
+  - it: network policy keeps the router port open to all
+    template: templates/lunar-hive-router-service.yaml
+    release:
+      name: my-release
+    documentSelector:
+      path: kind
+      value: NetworkPolicy
+    asserts:
+      - equal:
+          path: spec.ingress[0]
+          value:
+            ports:
+              - protocol: TCP
+                port: router
+
+  - it: network policy lets only webserver pods reach the internal port
+    template: templates/lunar-hive-router-service.yaml
+    release:
+      name: my-release
+    documentSelector:
+      path: kind
+      value: NetworkPolicy
+    asserts:
+      - equal:
+          path: spec.ingress[1]
+          value:
+            from:
+              - podSelector:
+                  matchLabels:
+                    app: my-release-lunar-mcpx-webapp-webserver
+                    app.kubernetes.io/name: lunar-mcpx-webapp
+                    app.kubernetes.io/instance: my-release
+            ports:
+              - protocol: TCP
+                port: internal
+
+  - it: network policy adds extraFrom peers to the internal port
+    template: templates/lunar-hive-router-service.yaml
+    release:
+      name: my-release
+    set:
+      router.networkPolicy.extraFrom:
+        - podSelector:
+            matchLabels:
+              app: llm-gateway-hub
+    documentSelector:
+      path: kind
+      value: NetworkPolicy
+    asserts:
+      - contains:
+          path: spec.ingress[1].from
+          content:
+            podSelector:
+              matchLabels:
+                app: llm-gateway-hub
+
+  - it: drops the network policy when disabled
+    template: templates/lunar-hive-router-service.yaml
+    release:
+      name: my-release
+    set:
+      router.networkPolicy.enabled: false
+    asserts:
+      - containsDocument:
+          kind: NetworkPolicy
+          apiVersion: networking.k8s.io/v1
+        not: true

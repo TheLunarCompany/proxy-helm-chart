@@ -1104,6 +1104,14 @@ router:
   # Exposed on the router Service (ClusterIP) but never via Ingress.
   internalPort: 4000
 
+  # -- networkPolicy lets only webserver pods (and extraFrom) reach the internal port.
+  # That port runs a call as the tenant the caller names, with no other guard.
+  # The router port stays open to all.
+  networkPolicy:
+    enabled: true
+    # -- extraFrom Additional NetworkPolicy `from` peers allowed to call the internal port
+    extraFrom: []
+
   # -- extraEnvVars An array to add extra env vars
   # e.g:
   # extraEnvVars:
@@ -1365,8 +1373,8 @@ autoUpdateInstances: false
 
 # Serve many tenants from one install, each tenant on its own hostnames.
 multiTenancy:
-  # Sets MULTI_TENANCY on the webserver, auth-bff and router, and MULTI_TENANCY_HOST_TEMPLATES
-  # on the webserver and auth-bff. Either is skipped when extraEnvVars already sets it.
+  # Sets MULTI_TENANCY and MULTI_TENANCY_HOST_TEMPLATES on the webserver, auth-bff and router.
+  # Either is skipped when extraEnvVars already sets it.
   enabled: false
   # The install's domain, e.g. aigateway.example.com. Required when enabled.
   domain: ""
