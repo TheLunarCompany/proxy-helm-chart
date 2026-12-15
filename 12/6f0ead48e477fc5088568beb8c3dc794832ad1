@@ -1,0 +1,25 @@
+charts/lunar-mcpx-webapp/templates/_helpers.tpl
+  s_7f237277c4828d::t_72c5b87607e9c1 280-286
+charts/lunar-mcpx-webapp/tests/identity_broker_test.yaml
+  s_7f237277c4828d::t_cb325893e27101 159-171
+charts/lunar-mcpx-webapp/values.yaml
+  s_7f237277c4828d::t_7b3ba5166a56a1 739-742
+charts/lunar-mcpx-webapp/README.tpl.md
+  s_7f237277c4828d::t_453f4a2aadebc0 539
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "126f0ead48e477fc5088568beb8c3dc794832ad1",
+  "prompts": {},
+  "sessions": {
+    "s_7f237277c4828d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "20836759-b430-4515-8887-b2904bf9382c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "EliavLunar <eliavl@lunar.dev>"
+    }
+  }
+}
