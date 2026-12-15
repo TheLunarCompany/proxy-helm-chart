@@ -1365,8 +1365,9 @@ autoUpdateInstances: false
 
 # Serve many tenants from one install, each tenant on its own hostnames.
 multiTenancy:
-  # Sets MULTI_TENANCY on the webserver, auth-bff and router, and MULTI_TENANCY_HOST_TEMPLATES
-  # on the webserver and auth-bff. Either is skipped when extraEnvVars already sets it.
+  # Sets MULTI_TENANCY on the webserver, auth-bff, router, Admin UI and MCPX UI, and
+  # MULTI_TENANCY_HOST_TEMPLATES on all of them but the router. Either is skipped when
+  # extraEnvVars already sets it.
   enabled: false
   # The install's domain, e.g. aigateway.example.com. Required when enabled.
   domain: ""

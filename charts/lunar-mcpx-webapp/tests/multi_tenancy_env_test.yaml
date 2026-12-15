@@ -1,8 +1,10 @@
-suite: multi-tenancy env on webserver, auth-bff and router
+suite: multi-tenancy env on webserver, auth-bff, router and both UIs
 templates:
   - templates/lunar-webserver-deployment.yaml
   - templates/lunar-auth-bff-deployment.yaml
   - templates/lunar-hive-router-deployment.yaml
+  - templates/lunar-admin-ui-deployment.yaml
+  - templates/lunar-hive-ui-deployment.yaml
 
 tests:
   - it: omits both vars by default
@@ -21,12 +23,14 @@ tests:
             name: MULTI_TENANCY_HOST_TEMPLATES
           any: true
 
-  - it: omits both vars on auth-bff and router by default
+  - it: omits both vars on auth-bff, router and both UIs by default
     release:
       name: my-release
     templates:
       - templates/lunar-auth-bff-deployment.yaml
       - templates/lunar-hive-router-deployment.yaml
+      - templates/lunar-admin-ui-deployment.yaml
+      - templates/lunar-hive-ui-deployment.yaml
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
@@ -73,6 +77,32 @@ tests:
       multiTenancy.hostPrefixes.ui: mcpx-ui
       multiTenancy.hostPrefixes.router: mcpx
     asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: '{"admin":"mcpx-admin-{tenant}.lunar.dev","app":"mcpx-webserver-{tenant}.lunar.dev","auth":"mcpx-auth-{tenant}.lunar.dev","router":"mcpx-{tenant}.lunar.dev","ui":"mcpx-ui-{tenant}.lunar.dev"}'
+
+  - it: writes both vars into the Admin UI and MCPX UI
+    release:
+      name: my-release
+    templates:
+      - templates/lunar-admin-ui-deployment.yaml
+      - templates/lunar-hive-ui-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: lunar.dev
+      multiTenancy.hostPrefixes.admin: mcpx-admin
+      multiTenancy.hostPrefixes.app: mcpx-webserver
+      multiTenancy.hostPrefixes.auth: mcpx-auth
+      multiTenancy.hostPrefixes.ui: mcpx-ui
+      multiTenancy.hostPrefixes.router: mcpx
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
       - contains:
           path: spec.template.spec.containers[0].env
           content:
@@ -189,6 +219,28 @@ tests:
           content:
             name: MULTI_TENANCY_HOST_TEMPLATES
             value: "from-auth"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: '{"admin":"admin-{tenant}.aigateway.example.com","app":"app-{tenant}.aigateway.example.com","auth":"auth-{tenant}.aigateway.example.com","router":"{tenant}.aigateway.example.com","ui":"ui-{tenant}.aigateway.example.com"}'
+
+  - it: defers to the MCPX UI's own extraEnvVars
+    release:
+      name: my-release
+    template: templates/lunar-hive-ui-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+      ui.extraEnvVars:
+        - name: MULTI_TENANCY_HOST_TEMPLATES
+          value: "from-ui"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY_HOST_TEMPLATES
+            value: "from-ui"
       - notContains:
           path: spec.template.spec.containers[0].env
           content:
