@@ -59,7 +59,7 @@ Used by hub, webserver, and any service that reads or clones setups. Set via `gl
 |        OIDC_CLIENT_ID         |       |
 |      OIDC_CLIENT_SECRET       |       |
 |          OIDC_ISSUER          |       |
-|       OIDC_REDIRECT_URI       |       |
+|         AUTH_BFF_URL          |       |
 |         OIDC_JWKS_URI         |       |
 |         OIDC_AUDIENCE         |       |
 |       OIDC_ISSUER_URL         |       |
@@ -93,7 +93,7 @@ It is possible to supply this variables using several different techniques:
         --from-literal=OIDC_CLIENT_ID="" \
         --from-literal=OIDC_CLIENT_SECRET="" \
         --from-literal=OIDC_ISSUER="" \
-        --from-literal=OIDC_REDIRECT_URI="" \
+        --from-literal=AUTH_BFF_URL="" \
         --from-literal=OIDC_JWKS_URI="" \
         --from-literal=OIDC_AUDIENCE="" \
         --from-file=credentials.json="/path/to/service-account.json"
@@ -514,7 +514,7 @@ global:
       value: https://login.microsoftonline.com/<tenant>/v2.0
     - name: AUTHORIZED_TENANT_ID
       value: <tenant>
-    - name: OIDC_TENANT_CLAIM
+    - name: OIDC_ACCOUNT_CLAIM
       value: tid
   extraEnvFromSecrets:
     - mcpx-webapp-oidc       # holds OIDC_CLIENT_ID, OIDC_CLIENT_SECRET
@@ -536,7 +536,7 @@ identityBroker:
 
 - Migrations run in an initContainer from the same image, before the broker starts.
 - Database: its own Postgres schema (`<product schema>_auth`), read from `AI_GATEWAY_SHARED_DATABASE_URL`, never `DATABASE_URL`. The chart provides it for the embedded Postgres; with an external one, put it in a secret listed in `extraEnvFromSecrets`.
-- `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under the origin of `OIDC_REDIRECT_URI` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `OIDC_REDIRECT_URI` in a secret, set `products` too: the chart can't read it.
+- `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under `AUTH_BFF_URL` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `AUTH_BFF_URL` in a secret, set `products` too: the chart can't read it.
 - A NetworkPolicy lets only auth-bff pods reach it, plus `networkPolicy.extraFrom`. It has no other guard, so keep it on in clusters that enforce NetworkPolicies.
 
 ### Upgrading to a mandatory Identity Broker
@@ -643,8 +643,12 @@ multiTenancy:
   domain: aigateway.example.com
 ```
 
-- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
-  goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
+- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff, router, Admin UI and MCPX UI.
+  `MULTI_TENANCY_HOST_TEMPLATES` goes on all of them but the router; they fail without it when
+  multi-tenancy is on.
+- **UI addresses.** The Admin UI and MCPX UI work out the webserver, auth-bff and router addresses from
+  the host they are opened on, so a tenant's UI calls that tenant's services. A UI opened on a host
+  that names no tenant shows an error page instead of the app.
 - **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
   empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
   and `acme` on the domain. Change them under `multiTenancy.hostPrefixes`:

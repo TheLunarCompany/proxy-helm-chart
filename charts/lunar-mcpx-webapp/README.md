@@ -59,7 +59,7 @@ Used by hub, webserver, and any service that reads or clones setups. Set via `gl
 |        OIDC_CLIENT_ID         |       |
 |      OIDC_CLIENT_SECRET       |       |
 |          OIDC_ISSUER          |       |
-|       OIDC_REDIRECT_URI       |       |
+|         AUTH_BFF_URL          |       |
 |         OIDC_JWKS_URI         |       |
 |         OIDC_AUDIENCE         |       |
 |       OIDC_ISSUER_URL         |       |
@@ -93,7 +93,7 @@ It is possible to supply this variables using several different techniques:
         --from-literal=OIDC_CLIENT_ID="" \
         --from-literal=OIDC_CLIENT_SECRET="" \
         --from-literal=OIDC_ISSUER="" \
-        --from-literal=OIDC_REDIRECT_URI="" \
+        --from-literal=AUTH_BFF_URL="" \
         --from-literal=OIDC_JWKS_URI="" \
         --from-literal=OIDC_AUDIENCE="" \
         --from-file=credentials.json="/path/to/service-account.json"
@@ -116,6 +116,8 @@ It is possible to supply this variables using several different techniques:
         secretName: my-google-adc   # any secret name that holds the SA key JSON
 
     identityBroker:
+      extraEnvFromSecrets:
+        - mcpx-webapp-oidc
       googleApplicationCredentials:
         secretName: my-google-adc   # same or a different secret — name is yours
     ```
@@ -220,7 +222,7 @@ global:
 
 ### Pod Disruption Budgets
 
-Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`) can get a PodDisruptionBudget
+Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`, `identityBroker`) can get a PodDisruptionBudget
 to keep it available during node drains and cluster upgrades. Set the default under `global.pdb`, and
 override per service with the same fields (`enabled`, `maxUnavailable`, `minAvailable`); service-level
 settings win:
@@ -249,7 +251,7 @@ evicted at all.
 
 ### Horizontal Pod Autoscalers
 
-Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`) can get a
+Each app deployment (`webserver`, `hub`, `admin`, `auth`, `router`, `ui`, `controller`, `identityBroker`) can get a
 HorizontalPodAutoscaler scaling on CPU/memory utilization. Set the default under `global.hpa`,
 override per service with the same fields; service-level wins:
 
@@ -495,9 +497,11 @@ kubectl create job migrate-tgs-$(date +%s) \
 
 ### Identity broker
 
-> **Logins only, for now.** Turned on, every auth-bff login goes through the broker: admins, knowledge workers (runtime) and MCP clients (OAuth), plus the Boomi session refresh. The webserver also saves the runtime IdP settings at the broker. Role lookups and group sync stay on auth-bff. The runtime door needs an `appVersion` built with the runtime door PR in lunar-private. Keep `identityBroker.enabled: false` until a release says otherwise.
+The identity broker is mandatory for admin, runtime and MCP OAuth login, IdP token refresh, logout and provider group retrieval. auth-bff retains product role mapping, sessions and MCP token issuance. auth-bff and webserver require `IDENTITY_BROKER_URL`; the chart always points both at the internal broker.
 
-The identity broker is the one internal service that talks to the identity provider for the AI Gateway products. auth-bff calls it to log users in, and the webserver calls it to save the runtime IdP settings; it has no ingress and no public URL. The chart points both at it (`IDENTITY_BROKER_URL`) when it is on, and its NetworkPolicy lets only them in.
+Omit `identityBroker.enabled`. Existing `true` values are accepted and ignored; `false` fails rendering. See [Upgrading to a mandatory Identity Broker](#upgrading-to-a-mandatory-identity-broker). The mandatory broker participates in global HPA and PDB settings. If `global.pdb.enabled` is true, set `identityBroker.replicaCount` to at least 2 or explicitly set `identityBroker.pdb.enabled: false`.
+
+The identity broker is the one internal service that talks to the identity provider for the AI Gateway products. auth-bff calls it to log users in, and the webserver calls it to save the runtime IdP settings; it has no ingress and no public URL. The chart points both at it (`IDENTITY_BROKER_URL`) for every install, and its NetworkPolicy lets only them in.
 
 The broker encrypts the stored runtime IdP secret with the install's `ENCRYPTION_KEY`, the same one the webserver uses. It reads it from `global`, like the webserver: `global.encryptionKey`, or a secret in `global.extraEnvFromSecrets`.
 
@@ -510,12 +514,11 @@ global:
       value: https://login.microsoftonline.com/<tenant>/v2.0
     - name: AUTHORIZED_TENANT_ID
       value: <tenant>
-    - name: OIDC_TENANT_CLAIM
+    - name: OIDC_ACCOUNT_CLAIM
       value: tid
   extraEnvFromSecrets:
     - mcpx-webapp-oidc       # holds OIDC_CLIENT_ID, OIDC_CLIENT_SECRET
 identityBroker:
-  enabled: true
   extraEnvFromSecrets:
     - identity-broker-db     # holds AI_GATEWAY_SHARED_DATABASE_URL (external Postgres only)
   # Optional if using GCP workspace for OIDC — secretName is any secret you provide
@@ -533,30 +536,35 @@ identityBroker:
 
 - Migrations run in an initContainer from the same image, before the broker starts.
 - Database: its own Postgres schema (`<product schema>_auth`), read from `AI_GATEWAY_SHARED_DATABASE_URL`, never `DATABASE_URL`. The chart provides it for the embedded Postgres; with an external one, put it in a secret listed in `extraEnvFromSecrets`.
-- `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under the origin of `OIDC_REDIRECT_URI` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `OIDC_REDIRECT_URI` in a secret, set `products` too: the chart can't read it.
+- `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under `AUTH_BFF_URL` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `AUTH_BFF_URL` in a secret, set `products` too: the chart can't read it.
 - A NetworkPolicy lets only auth-bff pods reach it, plus `networkPolicy.extraFrom`. It has no other guard, so keep it on in clusters that enforce NetworkPolicies.
 
-### Move Runtime IdP Role Mappings
+### Upgrading to a mandatory Identity Broker
 
-With the identity broker on, the runtime IdP's role mappings move from the `RUNTIME_IDP_PROVIDER` system-config key to a per-tenant table. Installs that saved a runtime IdP before upgrading to an `appVersion` with that change keep their mappings in the key, which the new code no longer reads: until this job runs, their runtime logins get the design-time mappings, so a runtime admin comes in as a member. Run it **once after upgrading**. Two **suspended CronJobs**, rendered only with `identityBroker.enabled`; they never run automatically. It is **idempotent**: it never overwrites mappings saved after the upgrade, and a second run changes nothing.
+For installs not yet using the broker:
 
-| CronJob | Purpose |
-|:--------|:--------|
-| `<release>-move-idp-mappings-dry` | Reports what it would do: nothing to move, copy the mappings, or keep the newer ones (no changes) |
-| `<release>-move-idp-mappings-execute` | **Copies** the mappings to the default tenant's row and deletes the `RUNTIME_IDP_PROVIDER` key |
+1. For external PostgreSQL, run these statements **in order** as the database admin in the existing database. Replace the placeholders and use a strong, URL-safe password. Embedded PostgreSQL is configured by the chart.
 
-**Before running it**, check that the broker holds the runtime IdP: the Admin UI's runtime IdP settings show one. If they show none, skip the job on that install: the key is then the only copy of the IdP's settings and client secret, and the job would delete it.
+   ```sql
+   CREATE ROLE aigw_shared WITH LOGIN PASSWORD '<new password>';
+   GRANT aigw_shared TO <admin user running this>;
+   CREATE SCHEMA aigw_shared AUTHORIZATION aigw_shared;
+   GRANT CONNECT ON DATABASE <db> TO aigw_shared;
+   ```
 
-**Run a dry run, then execute:**
-```bash
-kubectl create job move-idp-mappings-dry-$(date +%s) \
-  --from=cronjob/<release>-move-idp-mappings-dry -n <namespace>
+2. For external PostgreSQL, add `AI_GATEWAY_SHARED_DATABASE_URL` to the existing Kubernetes secret holding `DATABASE_URL`, listed under `global.extraEnvFromSecrets`:
 
-kubectl create job move-idp-mappings-execute-$(date +%s) \
-  --from=cronjob/<release>-move-idp-mappings-execute -n <namespace>
-```
+   ```text
+   postgresql://aigw_shared:<new password>@<host>:5432/<db>?schema=aigw_shared
+   ```
 
-> **Note:** Run it right after the upgrade, before anyone changes the runtime IdP settings. Clearing the runtime IdP leaves the key behind, so a clear before the run gets its mappings back from the job, for a tenant with no runtime IdP.
+   If the database requires TLS, append `&sslmode=no-verify`. Do not copy `connection_limit` from `DATABASE_URL`: the broker ignores it and opens up to 10 connections per pod. Use `identityBroker.db.poolMax` to change that limit.
+
+3. **Copy**, without removing the originals, `auth.extraEnvVars` to `identityBroker.extraEnvVars` and `auth.extraEnvFromSecrets` to `identityBroker.extraEnvFromSecrets`. Settings under `global` already reach the broker.
+
+4. Upgrade, confirm the broker and auth pods are Running and ready, then log in to verify authentication.
+
+On pre-mandatory chart **0.10.12**, set `identityBroker.enabled: true` before upgrading. On the mandatory release, omit it: legacy `true` is accepted and ignored; `false` is rejected. Disabling the broker for rollback applies **only before the mandatory release**.
 
 ### Hibernation
 
@@ -624,6 +632,38 @@ autoUpdateInstances: true
         value: "true"
   ```
 
+### Multi-tenancy
+
+Off by default. One install serves many tenants, and each tenant has its own hostnames on the
+install's domain.
+
+```yaml
+multiTenancy:
+  enabled: true
+  domain: aigateway.example.com
+```
+
+- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
+  goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
+- **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
+  empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
+  and `acme` on the domain. Change them under `multiTenancy.hostPrefixes`:
+  ```yaml
+  multiTenancy:
+    enabled: true
+    domain: example.com
+    hostPrefixes:
+      admin: mcpx-admin
+      app: mcpx-webserver
+      auth: mcpx-auth
+      ui: mcpx-ui
+      router: mcpx
+  ```
+- **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
+  sets the URLs and CORS origins.
+- **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
+  the chart leaves that one to it.
+
 ### Audit Log Pruning
 
 The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_logs` table so it doesn't grow unbounded. It is **enabled by default**, running daily at noon and removing rows older than `auditLog.retentionDays` (60 by default).
@@ -643,6 +683,35 @@ The `prune-audit-logs` CronJob periodically deletes old rows from the `audit_log
   ```yaml
   auditLog:
     pruneCronSchedule: ""
+  ```
+
+### MCPX Audit Log Pruning
+
+The `prune-mcpx-audit-events` CronJob keeps the `mcpx_audit_events` table (the history behind the MCPX UI's Audit Log page) bounded. It is **enabled by default**, running hourly. Each run deletes events older than `auditLog.mcpx.retentionDays` (14 by default) and, per owner, every event beyond the newest `auditLog.mcpx.maxEventsPerOwner` (5000 by default). These limits are separate from `auditLog.retentionDays`, which applies to the admin audit log.
+
+- Change how many days of history to keep:
+  ```yaml
+  auditLog:
+    mcpx:
+      retentionDays: 30
+  ```
+- Change how many events each owner keeps:
+  ```yaml
+  auditLog:
+    mcpx:
+      maxEventsPerOwner: 10000
+  ```
+- Turn one limit off by setting it to `0`:
+  ```yaml
+  auditLog:
+    mcpx:
+      maxEventsPerOwner: 0
+  ```
+- Disable the CronJob entirely by leaving the schedule empty:
+  ```yaml
+  auditLog:
+    mcpx:
+      pruneCronSchedule: ""
   ```
 
 ### ClickHouse (Event Store Analytics)
@@ -684,13 +753,13 @@ kubectl exec -it <release>-clickhouse-0 -n <namespace> -- clickhouse-client \
 
 Minimal deployment with embedded Postgresql and Redis
 ```bash
-helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.15 --set postgres.enabled=true --set redis.enabled=true
+helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.16 --set postgres.enabled=true --set redis.enabled=true
 ```
 
 Alternatively, you may work with a separate values file to handle values override just like any other Helm chart:
 
 ```bash
-helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.15  -f ./values-override.yaml
+helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.16  -f ./values-override.yaml
 ```
 
 ### MCPX runtime auth
