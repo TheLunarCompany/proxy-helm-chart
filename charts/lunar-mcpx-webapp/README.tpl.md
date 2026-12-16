@@ -643,9 +643,8 @@ multiTenancy:
   domain: aigateway.example.com
 ```
 
-- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff, router, Admin UI and MCPX UI.
-  `MULTI_TENANCY_HOST_TEMPLATES` goes on all of them but the router; they fail without it when
-  multi-tenancy is on.
+- **Env vars.** `MULTI_TENANCY` and `MULTI_TENANCY_HOST_TEMPLATES` go on the webserver, auth-bff,
+  router, Admin UI and MCPX UI; they fail without the templates when multi-tenancy is on.
 - **UI addresses.** The Admin UI and MCPX UI work out the webserver, auth-bff and router addresses from
   the host they are opened on, so a tenant's UI calls that tenant's services. A UI opened on a host
   that names no tenant shows an error page instead of the app.
@@ -667,6 +666,20 @@ multiTenancy:
   sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
   the chart leaves that one to it.
+
+### Router internal port
+
+The router serves agents on its router port and the webserver on a second, internal port
+(`router.internalPort`, default 4000). A call on the internal port runs as whatever tenant the caller
+names, so a NetworkPolicy lets only webserver pods reach it, plus `router.networkPolicy.extraFrom`.
+The router port stays open to all. Keep the policy on in clusters that enforce NetworkPolicies.
+
+```yaml
+router:
+  networkPolicy:
+    enabled: true
+    extraFrom: []            # callers besides the webserver, standard NetworkPolicy `from` peers
+```
 
 ### Audit Log Pruning
 

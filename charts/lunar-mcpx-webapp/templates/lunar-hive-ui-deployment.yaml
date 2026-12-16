@@ -135,7 +135,7 @@ spec:
             - name: VITE_ADMIN_WEBSERVER_URL
               value: "https://{{ first .Values.ingress.domains.webserver }}"
           {{- if .Values.multiTenancy.enabled }}
-          {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.ui.extraEnvVars "hostTemplates" true) | nindent 12 }}
+          {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.ui.extraEnvVars) | nindent 12 }}
           {{- end }}
           {{- if .Values.global.extraEnvVars }}
           {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.global.extraEnvVars "context" $) | nindent 12 }}

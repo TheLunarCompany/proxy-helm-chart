@@ -683,7 +683,7 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Sets MULTI_TENANCY on the webserver, auth-bff, router, Admin UI and MCPX UI, and MULTI_TENANCY_HOST_TEMPLATES on all of them but the router. Either is skipped when extraEnvVars already sets it.",
+          "description": "Sets MULTI_TENANCY and MULTI_TENANCY_HOST_TEMPLATES on the webserver, auth-bff, router, Admin UI and MCPX UI. Either is skipped when extraEnvVars already sets it.",
           "default": false
         },
         "domain": {
@@ -963,6 +963,18 @@
         },
         "dnsConfig": {
           "$ref": "#/$defs/podDnsConfig"
+        },
+        "networkPolicy": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "extraFrom": {
+              "type": "array"
+            }
+          }
         }
       }
     },

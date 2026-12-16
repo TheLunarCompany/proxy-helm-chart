@@ -43,12 +43,13 @@ tests:
             name: MULTI_TENANCY_HOST_TEMPLATES
           any: true
 
-  - it: writes default-prefix templates on the domain into webserver and auth-bff
+  - it: writes default-prefix templates on the domain into webserver, auth-bff and router
     release:
       name: my-release
     templates:
       - templates/lunar-webserver-deployment.yaml
       - templates/lunar-auth-bff-deployment.yaml
+      - templates/lunar-hive-router-deployment.yaml
     set:
       multiTenancy.enabled: true
       multiTenancy.domain: aigateway.example.com
@@ -109,25 +110,6 @@ tests:
             name: MULTI_TENANCY_HOST_TEMPLATES
             value: '{"admin":"mcpx-admin-{tenant}.lunar.dev","app":"mcpx-webserver-{tenant}.lunar.dev","auth":"mcpx-auth-{tenant}.lunar.dev","router":"mcpx-{tenant}.lunar.dev","ui":"mcpx-ui-{tenant}.lunar.dev"}'
 
-  - it: sets only MULTI_TENANCY on the router
-    release:
-      name: my-release
-    template: templates/lunar-hive-router-deployment.yaml
-    set:
-      multiTenancy.enabled: true
-      multiTenancy.domain: aigateway.example.com
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: MULTI_TENANCY
-            value: "true"
-      - notContains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: MULTI_TENANCY_HOST_TEMPLATES
-          any: true
-
   - it: keeps the vars out of the webserver migration init container
     release:
       name: my-release
@@ -168,6 +150,7 @@ tests:
     templates:
       - templates/lunar-webserver-deployment.yaml
       - templates/lunar-auth-bff-deployment.yaml
+      - templates/lunar-hive-router-deployment.yaml
     set:
       multiTenancy.enabled: true
       multiTenancy.domain: aigateway.example.com
