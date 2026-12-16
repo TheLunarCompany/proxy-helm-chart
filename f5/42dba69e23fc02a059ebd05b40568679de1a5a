@@ -1,0 +1,40 @@
+charts/lunar-mcpx-webapp/README.tpl.md
+  s_44583eb7003feb::t_2d5d40a2d1379f 666-670
+charts/lunar-mcpx-webapp/tests/migrations_and_jobs_as_owner_test.yaml
+  s_44583eb7003feb::t_91b7560dc19c96 1-53,56-108
+  s_44583eb7003feb::t_71c4236ebccbe1 54-55
+charts/lunar-mcpx-webapp/templates/_admin-job-helpers.tpl
+  s_44583eb7003feb::t_456cd12a7080a1 112
+charts/lunar-mcpx-webapp/templates/_helpers.tpl
+  s_44583eb7003feb::t_6878850313a4e0 272-286
+charts/lunar-mcpx-webapp/templates/lunar-auth-bff-deployment.yaml
+  s_44583eb7003feb::t_2db6e5bb044780 116
+charts/lunar-mcpx-webapp/templates/lunar-hub-deployment.yaml
+  s_44583eb7003feb::t_c4ae7fe753ffd8 115
+charts/lunar-mcpx-webapp/templates/lunar-identity-broker-deployment.yaml
+  s_44583eb7003feb::t_57aedff7708f0f 90
+charts/lunar-mcpx-webapp/templates/lunar-jobs-cronjob.yaml
+  s_44583eb7003feb::t_9bdee521fbce95 94,204,315,429
+charts/lunar-mcpx-webapp/templates/lunar-webserver-deployment.yaml
+  s_44583eb7003feb::t_960da7c7129f66 107
+charts/lunar-mcpx-webapp/values.schema.json
+  s_44583eb7003feb::t_bd24fc356bdc0d 706-710
+charts/lunar-mcpx-webapp/values.yaml
+  s_44583eb7003feb::t_9b97f547147f4d 1389-1393
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "f542dba69e23fc02a059ebd05b40568679de1a5a",
+  "prompts": {},
+  "sessions": {
+    "s_44583eb7003feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "288cf707-3701-4e7b-b44a-6ceac26fe271",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "EliavLunar <eliavl@lunar.dev>"
+    }
+  }
+}
