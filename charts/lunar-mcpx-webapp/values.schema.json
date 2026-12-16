@@ -836,6 +836,10 @@
         },
         "mcpxDnsConfig": {
           "$ref": "#/$defs/podDnsConfig"
+        },
+        "mcpxShutdownGraceSeconds": {
+          "type": "integer",
+          "description": "terminationGracePeriodSeconds of the MCPX owner pods and MCPX's shutdown budget; the template enforces 20-55"
         }
       }
     },

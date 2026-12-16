@@ -924,6 +924,11 @@ controller:
   #       value: "2"
   mcpxDnsConfig: {}
 
+  # -- mcpxShutdownGraceSeconds sets the MCPX owner pods' terminationGracePeriodSeconds and
+  # MCPX's shutdown budget. Must be 20-55, because liveness shares /healthcheck with readiness.
+  # Running pods pick a new value up at their next wake or alignment.
+  mcpxShutdownGraceSeconds: 30
+
   # -- mcpxCRD configuration for CRD schema version checks
   mcpxCRD:
     # -- Enable strict schema version checking

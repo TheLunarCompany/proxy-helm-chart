@@ -1,6 +1,10 @@
 {{- if .Values.controller.enabled | default true }}
 {{- $tolerations := concat .Values.global.tolerations .Values.controller.tolerations -}}
 {{- $repository := include "lunar-mcpx-webapp.webappImage" (dict "repo" .Values.controller.image.repository "context" .) -}}
+{{- $mcpxShutdownGraceSeconds := int .Values.controller.mcpxShutdownGraceSeconds -}}
+{{- if or (lt $mcpxShutdownGraceSeconds 20) (gt $mcpxShutdownGraceSeconds 55) }}
+{{- fail (printf "controller.mcpxShutdownGraceSeconds is %d; it must be between 20 and 55 seconds (MCPX liveness shares /healthcheck with readiness)" $mcpxShutdownGraceSeconds) }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -186,6 +190,8 @@ spec:
             - name: MCPX_DNS_CONFIG
               value: {{ $mcpxDnsConfig | toJson | quote }}
           {{- end }}
+            - name: MCPX_SHUTDOWN_GRACE_SECONDS
+              value: {{ $mcpxShutdownGraceSeconds | quote }}
           {{- if .Values.global.extraEnvVars }}
           {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.global.extraEnvVars "context" $) | nindent 12 }}
           {{- end }}
