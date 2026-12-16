@@ -1,0 +1,108 @@
+suite: migrations and jobs connect as the tables' owner
+templates:
+  - templates/lunar-webserver-deployment.yaml
+  - templates/lunar-hub-deployment.yaml
+  - templates/lunar-auth-bff-deployment.yaml
+  - templates/lunar-identity-broker-deployment.yaml
+  - templates/lunar-jobs-cronjob.yaml
+  - templates/lunar-admin-migrate-status-cronjob.yaml
+
+tests:
+  - it: leaves the migrations' DATABASE_URL alone by default
+    release:
+      name: my-release
+    templates:
+      - templates/lunar-webserver-deployment.yaml
+      - templates/lunar-hub-deployment.yaml
+      - templates/lunar-auth-bff-deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: DATABASE_URL
+          any: true
+
+  - it: points the webapp migrations' DATABASE_URL at CROSS_TENANT_DATABASE_URL
+    release:
+      name: my-release
+    templates:
+      - templates/lunar-webserver-deployment.yaml
+      - templates/lunar-hub-deployment.yaml
+      - templates/lunar-auth-bff-deployment.yaml
+    set:
+      multiTenancy.migrationsAndJobsAsOwner: true
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: DATABASE_URL
+            value: $(CROSS_TENANT_DATABASE_URL)
+
+  - it: puts the override after extraEnvVars so it wins
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    set:
+      multiTenancy.migrationsAndJobsAsOwner: true
+      webserver.extraEnvVars:
+        - name: DATABASE_URL
+          value: postgresql://app@db/x
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].env[-1:]
+          value:
+            name: DATABASE_URL
+            value: $(CROSS_TENANT_DATABASE_URL)
+
+  - it: leaves the app containers' DATABASE_URL alone
+    release:
+      name: my-release
+    template: templates/lunar-webserver-deployment.yaml
+    set:
+      multiTenancy.migrationsAndJobsAsOwner: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+          any: true
+
+  - it: points the identity broker's migrations at its cross-tenant URL
+    release:
+      name: my-release
+    template: templates/lunar-identity-broker-deployment.yaml
+    set:
+      multiTenancy.migrationsAndJobsAsOwner: true
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: AI_GATEWAY_SHARED_DATABASE_URL
+            value: $(AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL)
+
+  - it: points the job runner's DATABASE_URL at CROSS_TENANT_DATABASE_URL
+    release:
+      name: my-release
+    template: templates/lunar-jobs-cronjob.yaml
+    documentIndex: 0
+    set:
+      multiTenancy.migrationsAndJobsAsOwner: true
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            value: $(CROSS_TENANT_DATABASE_URL)
+
+  - it: points the admin jobs' DATABASE_URL at CROSS_TENANT_DATABASE_URL
+    release:
+      name: my-release
+    template: templates/lunar-admin-migrate-status-cronjob.yaml
+    set:
+      multiTenancy.migrationsAndJobsAsOwner: true
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            value: $(CROSS_TENANT_DATABASE_URL)

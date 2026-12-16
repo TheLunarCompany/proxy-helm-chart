@@ -113,6 +113,7 @@ spec:
           {{- if .Values.auth.extraEnvVars }}
           {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.auth.extraEnvVars "context" $) | nindent 12 }}
           {{- end }}
+          {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 12 }}
         {{- with concat (.Values.global.extraInitContainers | default (list)) (.Values.auth.extraInitContainers | default (list)) }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

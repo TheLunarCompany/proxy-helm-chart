@@ -109,6 +109,7 @@ spec:
               {{- if .root.Values.jobs.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .root.Values.jobs.extraEnvVars "context" .root) | nindent 16 }}
               {{- end }}
+              {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" .root) | nindent 16 }}
 
           {{- with .root.Values.global.imagePullSecrets }}
           imagePullSecrets:

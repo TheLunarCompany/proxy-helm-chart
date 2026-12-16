@@ -87,6 +87,7 @@ spec:
           env:
             - name: NODE_ENV
               value: "production"
+            {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $ "name" "AI_GATEWAY_SHARED_DATABASE_URL" "ownerName" "AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL") | nindent 12 }}
         {{- with concat (.Values.global.extraInitContainers | default (list)) (.Values.identityBroker.extraInitContainers | default (list)) }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

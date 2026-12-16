@@ -91,6 +91,7 @@ spec:
               {{- if .Values.jobs.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.jobs.extraEnvVars "context" $) | nindent 16 }}
               {{- end }}
+              {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 16 }}
 
           {{- with .Values.global.imagePullSecrets }}
           imagePullSecrets:
@@ -200,6 +201,7 @@ spec:
               {{- if .Values.jobs.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.jobs.extraEnvVars "context" $) | nindent 16 }}
               {{- end }}
+              {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 16 }}
 
           {{- with .Values.global.imagePullSecrets }}
           imagePullSecrets:
@@ -310,6 +312,7 @@ spec:
               {{- if .Values.jobs.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.jobs.extraEnvVars "context" $) | nindent 16 }}
               {{- end }}
+              {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 16 }}
 
           {{- with .Values.global.imagePullSecrets }}
           imagePullSecrets:
@@ -423,6 +426,7 @@ spec:
               {{- if .Values.jobs.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.jobs.extraEnvVars "context" $) | nindent 16 }}
               {{- end }}
+              {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 16 }}
 
           {{- with .Values.global.imagePullSecrets }}
           imagePullSecrets:

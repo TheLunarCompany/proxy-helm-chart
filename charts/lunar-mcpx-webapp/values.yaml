@@ -1386,6 +1386,11 @@ multiTenancy:
     auth: auth
     ui: ui
     router: ""
+  # Migrations and jobs connect as the tables' owner: their DATABASE_URL takes the value of
+  # CROSS_TENANT_DATABASE_URL, and the identity broker's migrations take
+  # AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL. Turn on when DATABASE_URL is a role that
+  # row-level security filters, since that role can't run migrations.
+  migrationsAndJobsAsOwner: false
 
 auditLog:
   # Cron schedule for the audit-log pruning job (e.g. "0 12 * * *").

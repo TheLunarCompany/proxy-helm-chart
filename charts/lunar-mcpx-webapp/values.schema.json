@@ -703,6 +703,11 @@
             "ui": { "$ref": "#/$defs/hostPrefix", "default": "ui" },
             "router": { "$ref": "#/$defs/hostPrefix", "default": "" }
           }
+        },
+        "migrationsAndJobsAsOwner": {
+          "type": "boolean",
+          "description": "Migrations and jobs connect as the tables' owner: their DATABASE_URL takes the value of CROSS_TENANT_DATABASE_URL, and the identity broker's migrations take AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL. Turn on when DATABASE_URL is a role that row-level security filters.",
+          "default": false
         }
       }
     },
