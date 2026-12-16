@@ -277,7 +277,13 @@ callbacks under its public origin.
 {{- if .Values.identityBroker.products -}}
 {{- .Values.identityBroker.products | toJson -}}
 {{- else -}}
-{{- $origin := include "lunar-mcpx-webapp.authOrigin" . | required "identityBroker.products is required when ingress is off and no AUTH_BFF_URL is set for auth" -}}
+{{- $origin := "" -}}
+{{- if .Values.multiTenancy.enabled -}}
+{{- /* Each tenant's own auth host, as "{tenant}" the broker matches. */ -}}
+{{- $origin = printf "https://%s" (index (include "lunar-mcpx-webapp.multiTenancyHostTemplates" . | fromJson) "auth") -}}
+{{- else -}}
+{{- $origin = include "lunar-mcpx-webapp.authOrigin" . | required "identityBroker.products is required when ingress is off and no AUTH_BFF_URL is set for auth" -}}
+{{- end -}}
 {{- list (dict
   "productId" "mcpx"
   "redirectUris" (list (print $origin "/callback") (print $origin "/runtime/callback") (print $origin "/oauth/callback"))

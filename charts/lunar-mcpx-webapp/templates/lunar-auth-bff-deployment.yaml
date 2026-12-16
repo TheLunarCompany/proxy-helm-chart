@@ -179,8 +179,6 @@ spec:
               value: "/var/secrets/google/credentials.json"
             {{- end }}
           {{- if .Values.ingress.enabled }}
-            - name: JWT_ISSUER
-              value: "https://{{ first .Values.ingress.domains.auth }}"
             - name: CORS_ALLOWED_ORIGINS
               value: "https://{{ first .Values.ingress.domains.admin }},https://{{ first .Values.ingress.domains.ui }},https://{{ first .Values.ingress.domains.router }}"
           {{- end }}

@@ -156,6 +156,19 @@ tests:
             name: PRODUCTS
             value: '[{"postLogoutRedirectUris":["https://auth-acme.example.org/logout/callback","https://auth-acme.example.org/runtime/logout/callback"],"productId":"mcpx","redirectUris":["https://auth-acme.example.org/callback","https://auth-acme.example.org/runtime/callback","https://auth-acme.example.org/oauth/callback"]}]'
 
+  - it: uses each tenant's own auth host on a multi-tenant install
+    set:
+      identityBroker.products: []
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+    template: templates/lunar-identity-broker-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PRODUCTS
+            value: '[{"postLogoutRedirectUris":["https://auth-{tenant}.aigateway.example.com/logout/callback","https://auth-{tenant}.aigateway.example.com/runtime/logout/callback"],"productId":"mcpx","redirectUris":["https://auth-{tenant}.aigateway.example.com/callback","https://auth-{tenant}.aigateway.example.com/runtime/callback","https://auth-{tenant}.aigateway.example.com/oauth/callback"]}]'
+
   - it: requires products when auth-bff's origin is unknown
     set:
       identityBroker.products: []
