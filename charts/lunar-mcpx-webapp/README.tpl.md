@@ -663,8 +663,8 @@ multiTenancy:
   sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
   the chart leaves that one to it.
-- **Migrations and jobs as the owner.** When `DATABASE_URL` is a role that row-level security filters,
-  set `multiTenancy.migrationsAndJobsAsOwner: true`. The prisma migration init containers and the
+- **Separate owner role.** When `DATABASE_URL` is a role that row-level security filters and the
+  tables' owner is a second role, set `multiTenancy.separateOwnerRole: true`. The prisma migration init containers and the
   jobs then take `DATABASE_URL` from `CROSS_TENANT_DATABASE_URL`, and the identity broker's migrations
   take `AI_GATEWAY_SHARED_DATABASE_URL` from `AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL`. Both must
   be in the secrets the pods already read.

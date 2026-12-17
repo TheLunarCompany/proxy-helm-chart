@@ -1,4 +1,4 @@
-suite: migrations and jobs connect as the tables' owner
+suite: separateOwnerRole sends migrations and jobs to the owner role
 templates:
   - templates/lunar-webserver-deployment.yaml
   - templates/lunar-hub-deployment.yaml
@@ -8,7 +8,7 @@ templates:
   - templates/lunar-admin-migrate-status-cronjob.yaml
 
 tests:
-  - it: leaves the migrations' DATABASE_URL alone by default
+  - it: with one role (the default), migrations connect with DATABASE_URL
     release:
       name: my-release
     templates:
@@ -22,7 +22,7 @@ tests:
             name: DATABASE_URL
           any: true
 
-  - it: points the webapp migrations' DATABASE_URL at CROSS_TENANT_DATABASE_URL
+  - it: webapp migrations connect as the owner (CROSS_TENANT_DATABASE_URL)
     release:
       name: my-release
     templates:
@@ -30,7 +30,7 @@ tests:
       - templates/lunar-hub-deployment.yaml
       - templates/lunar-auth-bff-deployment.yaml
     set:
-      multiTenancy.migrationsAndJobsAsOwner: true
+      multiTenancy.separateOwnerRole: true
     asserts:
       - contains:
           path: spec.template.spec.initContainers[0].env
@@ -38,12 +38,12 @@ tests:
             name: DATABASE_URL
             value: $(CROSS_TENANT_DATABASE_URL)
 
-  - it: puts the override after extraEnvVars so it wins
+  - it: the owner URL wins over a DATABASE_URL set in extraEnvVars
     release:
       name: my-release
     template: templates/lunar-webserver-deployment.yaml
     set:
-      multiTenancy.migrationsAndJobsAsOwner: true
+      multiTenancy.separateOwnerRole: true
       webserver.extraEnvVars:
         - name: DATABASE_URL
           value: postgresql://app@db/x
@@ -54,12 +54,12 @@ tests:
             name: DATABASE_URL
             value: $(CROSS_TENANT_DATABASE_URL)
 
-  - it: leaves the app containers' DATABASE_URL alone
+  - it: app containers keep the filtered role (DATABASE_URL)
     release:
       name: my-release
     template: templates/lunar-webserver-deployment.yaml
     set:
-      multiTenancy.migrationsAndJobsAsOwner: true
+      multiTenancy.separateOwnerRole: true
     asserts:
       - notContains:
           path: spec.template.spec.containers[0].env
@@ -67,12 +67,12 @@ tests:
             name: DATABASE_URL
           any: true
 
-  - it: points the identity broker's migrations at its cross-tenant URL
+  - it: identity broker migrations connect as its owner (AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL)
     release:
       name: my-release
     template: templates/lunar-identity-broker-deployment.yaml
     set:
-      multiTenancy.migrationsAndJobsAsOwner: true
+      multiTenancy.separateOwnerRole: true
     asserts:
       - contains:
           path: spec.template.spec.initContainers[0].env
@@ -80,13 +80,13 @@ tests:
             name: AI_GATEWAY_SHARED_DATABASE_URL
             value: $(AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL)
 
-  - it: points the job runner's DATABASE_URL at CROSS_TENANT_DATABASE_URL
+  - it: the job runner connects as the owner (CROSS_TENANT_DATABASE_URL)
     release:
       name: my-release
     template: templates/lunar-jobs-cronjob.yaml
     documentIndex: 0
     set:
-      multiTenancy.migrationsAndJobsAsOwner: true
+      multiTenancy.separateOwnerRole: true
     asserts:
       - contains:
           path: spec.jobTemplate.spec.template.spec.containers[0].env
@@ -94,12 +94,12 @@ tests:
             name: DATABASE_URL
             value: $(CROSS_TENANT_DATABASE_URL)
 
-  - it: points the admin jobs' DATABASE_URL at CROSS_TENANT_DATABASE_URL
+  - it: admin jobs connect as the owner (CROSS_TENANT_DATABASE_URL)
     release:
       name: my-release
     template: templates/lunar-admin-migrate-status-cronjob.yaml
     set:
-      multiTenancy.migrationsAndJobsAsOwner: true
+      multiTenancy.separateOwnerRole: true
     asserts:
       - contains:
           path: spec.jobTemplate.spec.template.spec.containers[0].env

@@ -271,14 +271,14 @@ Usage:
 
 {{/*
 A database URL pointed at the tables' owner, for migrations and jobs, when
-multiTenancy.migrationsAndJobsAsOwner. Kubernetes fills "$(VAR)" from the
+multiTenancy.separateOwnerRole. Kubernetes fills "$(VAR)" from the
 container's env, envFrom included. Goes last in env, so it wins.
 Usage:
 {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 12 }}
 {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $ "name" "AI_GATEWAY_SHARED_DATABASE_URL" "ownerName" "AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL") | nindent 12 }}
 */}}
 {{- define "lunar-mcpx-webapp.ownerDatabaseUrlEnv" -}}
-{{- if .context.Values.multiTenancy.migrationsAndJobsAsOwner }}
+{{- if .context.Values.multiTenancy.separateOwnerRole }}
 - name: {{ .name | default "DATABASE_URL" }}
   value: "$({{ .ownerName | default "CROSS_TENANT_DATABASE_URL" }})"
 {{- end -}}
