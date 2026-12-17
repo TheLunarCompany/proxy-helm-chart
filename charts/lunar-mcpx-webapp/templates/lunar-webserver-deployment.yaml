@@ -104,6 +104,7 @@ spec:
           {{- if .Values.webserver.extraEnvVars }}
           {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.webserver.extraEnvVars "context" $) | nindent 12 }}
           {{- end }}
+          {{- include "lunar-mcpx-webapp.ownerDatabaseUrlEnv" (dict "context" $) | nindent 12 }}
 
         {{- if .Values.clickhouse.enabled }}
         - name: mcpx-webserver-clickhouse-migration

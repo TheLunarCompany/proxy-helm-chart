@@ -1386,6 +1386,9 @@ multiTenancy:
     auth: auth
     ui: ui
     router: ""
+  # Two database roles: DATABASE_URL is filtered by row-level security, the tables' owner is
+  # CROSS_TENANT_DATABASE_URL. Migrations and jobs connect as the owner.
+  separateOwnerRole: false
 
 auditLog:
   # Cron schedule for the audit-log pruning job (e.g. "0 12 * * *").

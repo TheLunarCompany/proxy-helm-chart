@@ -703,6 +703,11 @@
             "ui": { "$ref": "#/$defs/hostPrefix", "default": "ui" },
             "router": { "$ref": "#/$defs/hostPrefix", "default": "" }
           }
+        },
+        "separateOwnerRole": {
+          "type": "boolean",
+          "description": "Two database roles: DATABASE_URL is filtered by row-level security, the tables' owner is CROSS_TENANT_DATABASE_URL. Migrations and jobs connect as the owner.",
+          "default": false
         }
       }
     },
