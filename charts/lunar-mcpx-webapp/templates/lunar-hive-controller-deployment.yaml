@@ -186,6 +186,8 @@ spec:
             - name: MCPX_DNS_CONFIG
               value: {{ $mcpxDnsConfig | toJson | quote }}
           {{- end }}
+            - name: MCPX_SHUTDOWN_GRACE_SECONDS
+              value: {{ .Values.controller.mcpxShutdownGraceSeconds | quote }}
           {{- if .Values.multiTenancy.enabled }}
           {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.controller.extraEnvVars) | nindent 12 }}
           {{- end }}

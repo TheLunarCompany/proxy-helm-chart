@@ -1,0 +1,22 @@
+suite: MCPX shutdown grace passed to the hive-controller
+templates:
+  - templates/lunar-hive-controller-deployment.yaml
+
+tests:
+  - it: passes 30 by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MCPX_SHUTDOWN_GRACE_SECONDS
+            value: "30"
+
+  - it: passes controller.mcpxShutdownGraceSeconds
+    set:
+      controller.mcpxShutdownGraceSeconds: 40
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MCPX_SHUTDOWN_GRACE_SECONDS
+            value: "40"
