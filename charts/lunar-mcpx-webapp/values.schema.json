@@ -841,6 +841,10 @@
         },
         "mcpxDnsConfig": {
           "$ref": "#/$defs/podDnsConfig"
+        },
+        "mcpxShutdownGraceSeconds": {
+          "type": "integer",
+          "description": "terminationGracePeriodSeconds of the MCPX owner pods and MCPX's shutdown budget; hive-controller and MCPX refuse values outside 20-55"
         }
       }
     },
