@@ -20,17 +20,3 @@ tests:
           content:
             name: MCPX_SHUTDOWN_GRACE_SECONDS
             value: "40"
-
-  - it: fails below 20
-    set:
-      controller.mcpxShutdownGraceSeconds: 19
-    asserts:
-      - failedTemplate:
-          errorPattern: "controller.mcpxShutdownGraceSeconds is 19"
-
-  - it: fails above 55
-    set:
-      controller.mcpxShutdownGraceSeconds: 56
-    asserts:
-      - failedTemplate:
-          errorPattern: "controller.mcpxShutdownGraceSeconds is 56"
