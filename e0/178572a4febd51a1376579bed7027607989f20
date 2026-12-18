@@ -1,0 +1,21 @@
+charts/lunar-mcpx-webapp/templates/lunar-hive-controller-deployment.yaml
+  s_017cddef170d96::t_542d7a43e50fa4 190
+charts/lunar-mcpx-webapp/values.schema.json
+  s_017cddef170d96::t_74e6d2726f88da 842
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e0178572a4febd51a1376579bed7027607989f20",
+  "prompts": {},
+  "sessions": {
+    "s_017cddef170d96": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9c21f403-234f-4075-98e8-0442523069bd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prashant Kumar <prashant.kumar@boomi.com>"
+    }
+  }
+}
