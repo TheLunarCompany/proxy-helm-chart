@@ -1,0 +1,25 @@
+charts/lunar-mcpx-webapp/templates/lunar-hive-controller-deployment.yaml
+  s_0a96d6b46f90b3::t_e22c4caf1218a2 189-190
+charts/lunar-mcpx-webapp/tests/mcpx_shutdown_test.yaml
+  s_0a96d6b46f90b3::t_d6b66c234b2665 1-22
+charts/lunar-mcpx-webapp/values.schema.json
+  s_0a96d6b46f90b3::t_19e028179b7e17 844-847
+charts/lunar-mcpx-webapp/values.yaml
+  s_0a96d6b46f90b3::t_d9b3f1cf0c05c9 928-932
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "860119be71ebbff72dc9b1f132ac82509107e7fa",
+  "prompts": {},
+  "sessions": {
+    "s_0a96d6b46f90b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d2f0c75-7cdf-4f0f-858a-22e54fed7d1c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "EliavLunar <eliavl@lunar.dev>"
+    }
+  }
+}
