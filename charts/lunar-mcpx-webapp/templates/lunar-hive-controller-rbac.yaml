@@ -72,4 +72,121 @@ subjects:
     name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
     namespace: {{ .Release.Namespace }}
 
+{{- if .Values.multiTenancy.enabled }}
+{{- /* Cluster-wide, so named after the release's namespace too. Only a
+multi-tenant install gets it: the controller builds each tenant's namespace,
+its NetworkPolicy and its runtime credential Secret. */}}
+{{- $clusterRoleName := printf "%s-%s-controller" .Release.Namespace (include "lunar-mcpx-webapp.fullname" .) }}
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $clusterRoleName }}
+  labels:
+    name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    app: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    {{- with .Values.global.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with .Values.controller.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+# What the controller may do: create or update these 3 kinds, never read or delete.
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "secrets"]
+    verbs: ["create", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["create", "patch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $clusterRoleName }}
+  labels:
+    name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    app: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    {{- with .Values.global.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with .Values.controller.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+# Who gets those rights: only the controller's service account.
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $clusterRoleName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    namespace: {{ .Release.Namespace }}
+
+{{- /* The ClusterRole grants its kinds in every namespace; this keeps the
+controller's writes to tenant namespaces ("mcpx-rt-", as hive-controller names
+them) and to its own. */}}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ $clusterRoleName }}
+  labels:
+    name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    app: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    {{- with .Values.global.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with .Values.controller.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  # If k8s can't run this check, the write is refused, never let through.
+  failurePolicy: Fail
+  # Which writes are checked: creating or updating the 3 kinds the ClusterRole grants.
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces", "secrets"]
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["networkpolicies"]
+  # Whose writes are checked: only the controller's; everyone else is untouched.
+  matchConditions:
+    - name: hive-controller
+      expression: request.userInfo.username == "system:serviceaccount:{{ .Release.Namespace }}:{{ include "lunar-mcpx-webapp.fullname" . }}-controller"
+  # Where the write lands: a Namespace's own name, else the namespace it sits in.
+  variables:
+    - name: targetNamespace
+      expression: 'request.kind.kind == "Namespace" ? request.name : request.namespace'
+  # The rule: only the controller's own namespace or a tenant's mcpx-rt-* namespace.
+  validations:
+    - expression: variables.targetNamespace == "{{ .Release.Namespace }}" || variables.targetNamespace.startsWith("mcpx-rt-")
+      message: hive-controller may only write in its own namespace and in mcpx-rt-* tenant namespaces
+
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ $clusterRoleName }}
+  labels:
+    name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    app: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    {{- with .Values.global.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with .Values.controller.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  policyName: {{ $clusterRoleName }}
+  # Breaking the rule refuses the write (not just a warning or an audit line).
+  validationActions: ["Deny"]
+{{- end }}
+
 {{- end }}
