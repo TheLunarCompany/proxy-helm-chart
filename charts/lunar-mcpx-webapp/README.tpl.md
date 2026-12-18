@@ -643,7 +643,7 @@ multiTenancy:
   domain: aigateway.example.com
 ```
 
-- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
+- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff, router and controller. `MULTI_TENANCY_HOST_TEMPLATES`
   goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
 - **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
   empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
@@ -659,6 +659,11 @@ multiTenancy:
       ui: mcpx-ui
       router: mcpx
   ```
+- **Cluster-wide rights.** The controller gets a ClusterRole, named after the release's namespace, to
+  build each tenant's namespace with its NetworkPolicy and Secret (`create` and `patch` on namespaces,
+  secrets and networkpolicies). A ValidatingAdmissionPolicy limits those writes to `mcpx-rt-*`
+  namespaces and the controller's own, so needs Kubernetes 1.30 or later. Without multi-tenancy the
+  controller keeps only its namespaced Role.
 - **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
   sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
