@@ -643,8 +643,11 @@ multiTenancy:
   domain: aigateway.example.com
 ```
 
-- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
-  goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
+- **Env vars.** `MULTI_TENANCY` and `MULTI_TENANCY_HOST_TEMPLATES` go on the webserver, auth-bff,
+  router, Admin UI and MCPX UI; they fail without the templates when multi-tenancy is on.
+- **UI addresses.** The Admin UI and MCPX UI work out the webserver, auth-bff and router addresses from
+  the host they are opened on, so a tenant's UI calls that tenant's services. A UI opened on a host
+  that names no tenant shows an error page instead of the app.
 - **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
   empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
   and `acme` on the domain. Change them under `multiTenancy.hostPrefixes`:

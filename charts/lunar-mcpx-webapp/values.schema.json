@@ -683,7 +683,7 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Sets MULTI_TENANCY on the webserver, auth-bff and router, and MULTI_TENANCY_HOST_TEMPLATES on the webserver and auth-bff. Either is skipped when extraEnvVars already sets it.",
+          "description": "Sets MULTI_TENANCY and MULTI_TENANCY_HOST_TEMPLATES on the webserver, auth-bff, router, Admin UI and MCPX UI. Either is skipped when extraEnvVars already sets it.",
           "default": false
         },
         "domain": {
