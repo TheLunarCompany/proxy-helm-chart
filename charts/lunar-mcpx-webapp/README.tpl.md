@@ -644,7 +644,7 @@ multiTenancy:
 ```
 
 - **Env vars.** `MULTI_TENANCY` and `MULTI_TENANCY_HOST_TEMPLATES` go on the webserver, auth-bff,
-  router, Admin UI and MCPX UI; they fail without the templates when multi-tenancy is on.
+  router, controller, Admin UI and MCPX UI; they fail without the templates when multi-tenancy is on.
 - **UI addresses.** The Admin UI and MCPX UI work out the webserver, auth-bff and router addresses from
   the host they are opened on, so a tenant's UI calls that tenant's services. A UI opened on a host
   that names no tenant shows an error page instead of the app.
@@ -662,6 +662,11 @@ multiTenancy:
       ui: mcpx-ui
       router: mcpx
   ```
+- **Cluster-wide rights.** The controller gets a ClusterRole, named after the release's namespace, to
+  build each tenant's namespace with its NetworkPolicy and Secret (`create` and `patch` on namespaces,
+  secrets and networkpolicies). A ValidatingAdmissionPolicy limits those writes to `mcpx-rt-*`
+  namespaces and the controller's own, so needs Kubernetes 1.30 or later. Without multi-tenancy the
+  controller keeps only its namespaced Role.
 - **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
   sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,

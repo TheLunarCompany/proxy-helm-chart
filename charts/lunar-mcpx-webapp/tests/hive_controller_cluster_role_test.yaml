@@ -1,0 +1,130 @@
+suite: hive controller cluster role, multi-tenancy OFF
+templates:
+  - templates/lunar-hive-controller-rbac.yaml
+  - templates/lunar-hive-controller-deployment.yaml
+release:
+  name: my-release
+  namespace: mcpx
+
+tests:
+  - it: renders no ClusterRole
+    template: templates/lunar-hive-controller-rbac.yaml
+    asserts:
+      - containsDocument:
+          kind: ClusterRole
+          apiVersion: rbac.authorization.k8s.io/v1
+        not: true
+
+  - it: renders no ClusterRoleBinding
+    template: templates/lunar-hive-controller-rbac.yaml
+    asserts:
+      - containsDocument:
+          kind: ClusterRoleBinding
+          apiVersion: rbac.authorization.k8s.io/v1
+        not: true
+
+  - it: renders no ValidatingAdmissionPolicy
+    template: templates/lunar-hive-controller-rbac.yaml
+    asserts:
+      - containsDocument:
+          kind: ValidatingAdmissionPolicy
+          apiVersion: admissionregistration.k8s.io/v1
+        not: true
+
+  - it: omits MULTI_TENANCY on the controller
+    template: templates/lunar-hive-controller-deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+          any: true
+
+---
+suite: hive controller cluster role, multi-tenancy ON
+templates:
+  - templates/lunar-hive-controller-rbac.yaml
+  - templates/lunar-hive-controller-deployment.yaml
+release:
+  name: my-release
+  namespace: mcpx
+set:
+  multiTenancy.enabled: true
+  multiTenancy.domain: aigateway.example.com
+
+tests:
+  - it: grants namespaces, secrets and networkpolicies
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - equal:
+          path: metadata.name
+          value: mcpx-my-release-lunar-mcpx-webapp-controller
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["namespaces", "secrets"]
+              verbs: ["create", "patch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["networkpolicies"]
+              verbs: ["create", "patch"]
+
+  - it: binds the ClusterRole to the controller's service account
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: kind
+      value: ClusterRoleBinding
+    asserts:
+      - equal:
+          path: roleRef.name
+          value: mcpx-my-release-lunar-mcpx-webapp-controller
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: my-release-lunar-mcpx-webapp-controller
+              namespace: mcpx
+
+  - it: checks only the controller's own writes
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: kind
+      value: ValidatingAdmissionPolicy
+    asserts:
+      - equal:
+          path: spec.matchConditions[0].expression
+          value: request.userInfo.username == "system:serviceaccount:mcpx:my-release-lunar-mcpx-webapp-controller"
+
+  - it: lets the controller write only in its own and mcpx-rt- namespaces
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: kind
+      value: ValidatingAdmissionPolicy
+    asserts:
+      - equal:
+          path: spec.validations[0].expression
+          value: variables.targetNamespace == "mcpx" || variables.targetNamespace.startsWith("mcpx-rt-")
+
+  - it: denies what the policy refuses
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: kind
+      value: ValidatingAdmissionPolicyBinding
+    asserts:
+      - equal:
+          path: spec
+          value:
+            policyName: mcpx-my-release-lunar-mcpx-webapp-controller
+            validationActions: ["Deny"]
+
+  - it: sets MULTI_TENANCY on the controller
+    template: templates/lunar-hive-controller-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
