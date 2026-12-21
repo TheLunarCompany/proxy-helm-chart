@@ -1,0 +1,31 @@
+.gitignore
+  s_0a96d6b46f90b3::t_d0bb6c35597f33 2
+charts/lunar-mcpx-webapp/README.tpl.md
+  s_0a96d6b46f90b3::t_7e6959feabc00c 646-650
+charts/lunar-mcpx-webapp/templates/lunar-admin-ui-deployment.yaml
+  s_0a96d6b46f90b3::t_55ca30ad49c622 122-124
+charts/lunar-mcpx-webapp/templates/lunar-hive-ui-deployment.yaml
+  s_0a96d6b46f90b3::t_d2aca2cdba56df 137-139
+charts/lunar-mcpx-webapp/tests/multi_tenancy_env_test.yaml
+  s_0a96d6b46f90b3::t_af6ecaa55fa15a 1,6-7,26,32-33,87-112,210-231
+charts/lunar-mcpx-webapp/values.schema.json
+  s_0a96d6b46f90b3::t_369726dde131dd 686
+charts/lunar-mcpx-webapp/values.yaml
+  s_0a96d6b46f90b3::t_10d05fee3e28dd 1382-1384
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "289b5e9be8705d36350f5f8547443fdb78c3ab59",
+  "prompts": {},
+  "sessions": {
+    "s_0a96d6b46f90b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d2f0c75-7cdf-4f0f-858a-22e54fed7d1c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "EliavLunar <eliavl@lunar.dev>"
+    }
+  }
+}
