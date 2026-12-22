@@ -1,0 +1,37 @@
+suite: Clean pre-multi-tenancy Redis keys jobs
+templates:
+  - templates/lunar-admin-clean-pre-mt-redis-dry-cronjob.yaml
+  - templates/lunar-admin-clean-pre-mt-redis-execute-cronjob.yaml
+
+tests:
+  - it: both jobs should be suspended CronJobs
+    asserts:
+      - isKind:
+          of: CronJob
+      - equal:
+          path: spec.suspend
+          value: true
+
+  - it: both jobs should run the clean-pre-mt-redis-keys command
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].command
+          value: ["node", "dist/index.js", "clean-pre-mt-redis-keys"]
+
+  - it: dry job should set CLEAN_DRY_RUN=true
+    template: templates/lunar-admin-clean-pre-mt-redis-dry-cronjob.yaml
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: CLEAN_DRY_RUN
+            value: "true"
+
+  - it: execute job should set CLEAN_DRY_RUN=false
+    template: templates/lunar-admin-clean-pre-mt-redis-execute-cronjob.yaml
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: CLEAN_DRY_RUN
+            value: "false"

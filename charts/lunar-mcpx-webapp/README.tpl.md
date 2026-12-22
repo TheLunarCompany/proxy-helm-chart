@@ -479,6 +479,26 @@ kubectl create job rebuild-ch-rollup-execute-$(date +%s) \
 
 > **Note:** Run it in a **maintenance window**: while it runs, older hours show low counts, because it clears the rollup before the cutoff and refills it day by day. It can only start once the first full hour after the upgrade has passed, plus 15 minutes, so keep the upgrade window open that long or run it at the start of the next one. If it is too early, the job fails without changing anything, and its log says how many minutes to wait. It is safe to rerun, including after a failed run.
 
+### Old Redis Key Cleanup
+
+Redis keys now carry the tenant in their name. Keys written under the earlier names are no longer read, and many of them never expire. Two **suspended CronJobs** remove them; they never run automatically. Each prints one table: the key pattern, how many keys were found, and how many were deleted.
+
+| CronJob | Purpose |
+|:--------|:--------|
+| `<release>-clean-pre-mt-redis-dry` | Reports how many old keys exist per pattern (no changes) |
+| `<release>-clean-pre-mt-redis-execute` | **Deletes** the old keys |
+
+**Run a dry run and read its table, then execute:**
+```bash
+kubectl create job clean-pre-mt-redis-dry-$(date +%s) \
+  --from=cronjob/<release>-clean-pre-mt-redis-dry -n <namespace>
+
+kubectl create job clean-pre-mt-redis-execute-$(date +%s) \
+  --from=cronjob/<release>-clean-pre-mt-redis-execute -n <namespace>
+```
+
+> **Note:** Run it only once **every webapp service is upgraded**: an older service still reads and writes the old names. It is safe to rerun.
+
 ### Migrate Tool Groups to Skills
 
 Turns each active setup's tool groups into skills before enabling the skills feature. Every tool group becomes one skill carrying the same capability group; tools on custom (non-catalog) servers are dropped, and a group left with nothing is skipped. The original tool groups are **not** deleted. The migrated skills are **not** enabled for any consumer/client, so after the migration users will need to re-enable them per subject. A single **suspended CronJob**, it never runs automatically. It is **idempotent**: rerunning skips groups already migrated, so no duplicates.

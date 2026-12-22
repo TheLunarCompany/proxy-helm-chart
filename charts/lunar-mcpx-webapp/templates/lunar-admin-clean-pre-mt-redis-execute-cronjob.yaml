@@ -1,0 +1,9 @@
+---
+{{ include "lunar-mcpx-webapp.adminCronJob" (dict
+  "root" .
+  "jobName" "clean-pre-mt-redis-execute"
+  "command" (list "node" "dist/index.js" "clean-pre-mt-redis-keys")
+  "extraEnv" (list
+    (dict "name" "CLEAN_DRY_RUN" "value" "false")
+  )
+) }}
