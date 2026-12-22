@@ -75,7 +75,7 @@ subjects:
 {{- if .Values.multiTenancy.enabled }}
 {{- /* Cluster-wide, so named after the release's namespace too. Only a
 multi-tenant install gets it: the controller builds each tenant's namespace,
-its NetworkPolicy and its runtime credential Secret. */}}
+its NetworkPolicy, its runtime credential Secret and its own RoleBinding there. */}}
 {{- $clusterRoleName := printf "%s-%s-controller" .Release.Namespace (include "lunar-mcpx-webapp.fullname" .) }}
 
 ---
@@ -92,7 +92,7 @@ metadata:
     {{- with .Values.controller.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-# What the controller may do: create or update these 3 kinds, never read or delete.
+# What the controller may do: create or update these 4 kinds, never read or delete.
 rules:
   - apiGroups: [""]
     resources: ["namespaces", "secrets"]
@@ -100,6 +100,14 @@ rules:
   - apiGroups: ["networking.k8s.io"]
     resources: ["networkpolicies"]
     verbs: ["create", "patch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings"]
+    verbs: ["create", "patch"]
+  # The one role it may hand out in those RoleBindings.
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    resourceNames: [{{ include "lunar-mcpx-webapp.tenantInstancesClusterRole" . | quote }}]
+    verbs: ["bind"]
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -145,7 +153,7 @@ metadata:
 spec:
   # If k8s can't run this check, the write is refused, never let through.
   failurePolicy: Fail
-  # Which writes are checked: creating or updating the 3 kinds the ClusterRole grants.
+  # Which writes are checked: creating or updating the 4 kinds the ClusterRole grants.
   matchConstraints:
     resourceRules:
       - apiGroups: [""]
@@ -156,6 +164,10 @@ spec:
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
         resources: ["networkpolicies"]
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["rolebindings"]
   # Whose writes are checked: only the controller's; everyone else is untouched.
   matchConditions:
     - name: hive-controller
@@ -187,6 +199,38 @@ spec:
   policyName: {{ $clusterRoleName }}
   # Breaking the rule refuses the write (not just a warning or an audit line).
   validationActions: ["Deny"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "lunar-mcpx-webapp.tenantInstancesClusterRole" . }}
+  labels:
+    name: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    app: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+    {{- with .Values.global.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with .Values.controller.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+# Only a list of rights: the controller binds it in each tenant's namespace, never cluster-wide.
+rules:
+  - apiGroups: ["hive.lunar.dev"]
+    resources: ["mcpxs"]
+    verbs: ["get", "list", "create", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
 {{- end }}
 
 {{- end }}

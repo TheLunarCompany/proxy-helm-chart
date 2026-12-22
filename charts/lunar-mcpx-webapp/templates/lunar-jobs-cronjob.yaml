@@ -195,6 +195,9 @@ spec:
               env:
                 - name: HIVE_CONTROLLER_URL
                   value: "http://{{ include "lunar-mcpx-webapp.fullname" . }}-controller"
+              {{- if .Values.multiTenancy.enabled }}
+              {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.jobs.extraEnvVars) | nindent 16 }}
+              {{- end }}
               {{- if .Values.global.extraEnvVars }}
               {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.global.extraEnvVars "context" $) | nindent 16 }}
               {{- end }}

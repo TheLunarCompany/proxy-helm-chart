@@ -40,11 +40,21 @@ tests:
             name: MULTI_TENANCY
           any: true
 
+  - it: gives pods the hub's short address
+    template: templates/lunar-hive-controller-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HUB_WS_URL
+            value: ws://my-release-lunar-mcpx-webapp-hub
+
 ---
 suite: hive controller cluster role, multi-tenancy ON
 templates:
   - templates/lunar-hive-controller-rbac.yaml
   - templates/lunar-hive-controller-deployment.yaml
+  - templates/lunar-jobs-cronjob.yaml
 release:
   name: my-release
   namespace: mcpx
@@ -53,11 +63,9 @@ set:
   multiTenancy.domain: aigateway.example.com
 
 tests:
-  - it: grants namespaces, secrets and networkpolicies
+  - it: grants namespaces, secrets, networkpolicies and rolebindings, and binding the instances role
     template: templates/lunar-hive-controller-rbac.yaml
-    documentSelector:
-      path: kind
-      value: ClusterRole
+    documentIndex: 3
     asserts:
       - equal:
           path: metadata.name
@@ -71,6 +79,54 @@ tests:
             - apiGroups: ["networking.k8s.io"]
               resources: ["networkpolicies"]
               verbs: ["create", "patch"]
+            - apiGroups: ["rbac.authorization.k8s.io"]
+              resources: ["rolebindings"]
+              verbs: ["create", "patch"]
+            - apiGroups: ["rbac.authorization.k8s.io"]
+              resources: ["clusterroles"]
+              resourceNames: ["mcpx-my-release-lunar-mcpx-webapp-tenant-instances"]
+              verbs: ["bind"]
+
+  - it: lists the instance rights in a second ClusterRole, with no rights on secrets
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: metadata.name
+      value: mcpx-my-release-lunar-mcpx-webapp-tenant-instances
+    asserts:
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: rules
+          value:
+            - apiGroups: ["hive.lunar.dev"]
+              resources: ["mcpxs"]
+              verbs: ["get", "list", "create", "patch", "delete"]
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              verbs: ["get", "list", "create", "patch", "delete"]
+            - apiGroups: [""]
+              resources: ["services"]
+              verbs: ["get", "create", "delete"]
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get", "list"]
+            - apiGroups: [""]
+              resources: ["pods/log"]
+              verbs: ["get"]
+
+  - it: checks rolebinding writes too
+    template: templates/lunar-hive-controller-rbac.yaml
+    documentSelector:
+      path: kind
+      value: ValidatingAdmissionPolicy
+    asserts:
+      - contains:
+          path: spec.matchConstraints.resourceRules
+          content:
+            apiGroups: ["rbac.authorization.k8s.io"]
+            apiVersions: ["v1"]
+            operations: ["CREATE", "UPDATE"]
+            resources: ["rolebindings"]
 
   - it: binds the ClusterRole to the controller's service account
     template: templates/lunar-hive-controller-rbac.yaml
@@ -125,6 +181,43 @@ tests:
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
+
+  - it: names the controller's service account and the instances role it binds
+    template: templates/lunar-hive-controller-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONTROLLER_SERVICE_ACCOUNT
+            value: my-release-lunar-mcpx-webapp-controller
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TENANT_INSTANCES_CLUSTER_ROLE
+            value: mcpx-my-release-lunar-mcpx-webapp-tenant-instances
+
+  - it: gives pods the hub's address with its namespace
+    template: templates/lunar-hive-controller-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HUB_WS_URL
+            value: ws://my-release-lunar-mcpx-webapp-hub.mcpx
+
+  - it: sets MULTI_TENANCY on the hibernate-instances job
+    template: templates/lunar-jobs-cronjob.yaml
+    set:
+      hibernation.cronSchedule: "0 * * * *"
+    documentSelector:
+      path: metadata.name
+      value: my-release-lunar-mcpx-webapp-hibernate-instances
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
           content:
             name: MULTI_TENANCY
             value: "true"

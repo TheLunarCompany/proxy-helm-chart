@@ -663,8 +663,10 @@ multiTenancy:
       router: mcpx
   ```
 - **Cluster-wide rights.** The controller gets a ClusterRole, named after the release's namespace, to
-  build each tenant's namespace with its NetworkPolicy and Secret (`create` and `patch` on namespaces,
-  secrets and networkpolicies). A ValidatingAdmissionPolicy limits those writes to `mcpx-rt-*`
+  build each tenant's namespace with its NetworkPolicy, Secret and RoleBinding (`create` and `patch` on
+  namespaces, secrets, networkpolicies and rolebindings). That RoleBinding gives the controller its rights
+  over MCPX instances in that one namespace, from a second ClusterRole that is never bound cluster-wide.
+  A ValidatingAdmissionPolicy limits those writes to `mcpx-rt-*`
   namespaces and the controller's own, so needs Kubernetes 1.30 or later. Without multi-tenancy the
   controller keeps only its namespaced Role.
 - **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
