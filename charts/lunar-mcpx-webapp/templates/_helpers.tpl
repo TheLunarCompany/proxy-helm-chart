@@ -270,6 +270,14 @@ Usage:
 {{- end }}
 
 {{/*
+What the controller may do with MCPX instances in a tenant's namespace. Cluster-wide,
+so named after the release's namespace too.
+*/}}
+{{- define "lunar-mcpx-webapp.tenantInstancesClusterRole" -}}
+{{- printf "%s-%s-tenant-instances" .Release.Namespace (include "lunar-mcpx-webapp.fullname" .) }}
+{{- end }}
+
+{{/*
 A database URL pointed at the tables' owner, for migrations and jobs, when
 multiTenancy.separateOwnerRole. Kubernetes fills "$(VAR)" from the
 container's env, envFrom included. Goes last in env, so it wins.

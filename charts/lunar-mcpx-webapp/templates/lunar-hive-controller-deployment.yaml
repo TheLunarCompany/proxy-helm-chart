@@ -130,7 +130,12 @@ spec:
             - name: MCPX_KIND
               value: "MCPx"
             - name: HUB_WS_URL
+            {{- if .Values.multiTenancy.enabled }}
+              # MCPX pods run in the tenants' namespaces, so the hub's address needs its own.
+              value: ws://{{ include "lunar-mcpx-webapp.fullname" . }}-hub.{{ .Release.Namespace }}
+            {{- else }}
               value: ws://{{ include "lunar-mcpx-webapp.fullname" . }}-hub
+            {{- end }}
             - name: UI_SERVICE_NAME
               value: "{{ include "lunar-mcpx-webapp.fullname" . }}-ui"
             - name: MCPX_CRD_SCHEMA_VERSION_CHECK_STRICT
@@ -189,6 +194,10 @@ spec:
             - name: MCPX_SHUTDOWN_GRACE_SECONDS
               value: {{ .Values.controller.mcpxShutdownGraceSeconds | quote }}
           {{- if .Values.multiTenancy.enabled }}
+            - name: CONTROLLER_SERVICE_ACCOUNT
+              value: {{ include "lunar-mcpx-webapp.fullname" . }}-controller
+            - name: TENANT_INSTANCES_CLUSTER_ROLE
+              value: {{ include "lunar-mcpx-webapp.tenantInstancesClusterRole" . }}
           {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.controller.extraEnvVars) | nindent 12 }}
           {{- end }}
           {{- if .Values.global.extraEnvVars }}
