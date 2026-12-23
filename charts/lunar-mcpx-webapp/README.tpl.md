@@ -669,6 +669,8 @@ multiTenancy:
   A ValidatingAdmissionPolicy limits those writes to `mcpx-rt-*`
   namespaces and the controller's own, so needs Kubernetes 1.30 or later. Without multi-tenancy the
   controller keeps only its namespaced Role.
+  If the second ClusterRole's name changes, delete each tenant's `mcpx-controller` RoleBinding (its `roleRef` is
+  immutable) and have the controller build the tenant's namespace again.
 - **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
   sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,

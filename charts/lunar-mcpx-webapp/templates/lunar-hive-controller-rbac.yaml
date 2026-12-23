@@ -225,12 +225,6 @@ rules:
   - apiGroups: [""]
     resources: ["services"]
     verbs: ["get", "create", "delete"]
-  - apiGroups: [""]
-    resources: ["pods"]
-    verbs: ["get", "list"]
-  - apiGroups: [""]
-    resources: ["pods/log"]
-    verbs: ["get"]
 {{- end }}
 
 {{- end }}
