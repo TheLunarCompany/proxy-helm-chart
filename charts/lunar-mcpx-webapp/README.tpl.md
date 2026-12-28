@@ -664,7 +664,8 @@ multiTenancy:
 ```
 
 - **Env vars.** `MULTI_TENANCY` and `MULTI_TENANCY_HOST_TEMPLATES` go on the webserver, auth-bff,
-  router, controller, Admin UI and MCPX UI; they fail without the templates when multi-tenancy is on.
+  router, hub, controller, Admin UI and MCPX UI; all but the hub fail without the templates when
+  multi-tenancy is on.
 - **UI addresses.** The Admin UI and MCPX UI work out the webserver, auth-bff and router addresses from
   the host they are opened on, so a tenant's UI calls that tenant's services. A UI opened on a host
   that names no tenant shows an error page instead of the app.
