@@ -43,14 +43,27 @@ tests:
           path: spec.rules[4].http.paths[0].backend.service.name
           value: my-release-lunar-mcpx-webapp-router
 
-  - it: keeps the annotations from the values
+  - it: is checked after the other installs on a shared load balancer
     set:
       ingress.annotations:
-        alb.ingress.kubernetes.io/group.order: "1000"
+        alb.ingress.kubernetes.io/group.name: shared
     asserts:
+      - equal:
+          path: metadata.annotations["alb.ingress.kubernetes.io/group.name"]
+          value: shared
       - equal:
           path: metadata.annotations["alb.ingress.kubernetes.io/group.order"]
           value: "1000"
+
+  - it: keeps the order the values set
+    set:
+      ingress.annotations:
+        alb.ingress.kubernetes.io/group.name: shared
+        alb.ingress.kubernetes.io/group.order: "500"
+    asserts:
+      - equal:
+          path: metadata.annotations["alb.ingress.kubernetes.io/group.order"]
+          value: "500"
 
   - it: lists the hosts from the values on a single-tenant install
     set:

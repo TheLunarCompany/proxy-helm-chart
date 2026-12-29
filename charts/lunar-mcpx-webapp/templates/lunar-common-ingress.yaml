@@ -89,6 +89,11 @@ metadata:
     {{- toYaml .Values.ingress.annotations | nindent 4 }}
     {{- end }}
     {{- if $anyTenantRules }}
+    {{- $annotations := .Values.ingress.annotations | default dict }}
+    {{- /* The first match wins on a shared load balancer: checked last, "*" can't take other installs' hosts. */}}
+    {{- if and (hasKey $annotations "alb.ingress.kubernetes.io/group.name") (not (hasKey $annotations "alb.ingress.kubernetes.io/group.order")) }}
+    alb.ingress.kubernetes.io/group.order: "1000"
+    {{- end }}
     {{- range $surface, $template := include "lunar-mcpx-webapp.multiTenancyHostTemplates" . | fromJson }}
     {{- $host := replace "{tenant}" "*" $template }}
     alb.ingress.kubernetes.io/conditions.{{ $xfullname }}-{{ index $surfaceServices $surface }}: {{ list (dict "field" "host-header" "hostHeaderConfig" (dict "values" (list $host))) | toJson | squote }}
