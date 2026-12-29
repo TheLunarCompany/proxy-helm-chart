@@ -694,9 +694,9 @@ multiTenancy:
   immutable) and have the controller build the tenant's namespace again.
 - **Ingress.** With `ingress.ingressClassName: alb` (AWS load balancer controller), the chart writes one
   rule per surface that matches any tenant (`admin-*`, `app-*`, `auth-*`, `ui-*`, then `*` to the router),
-  so a new tenant needs no values change. On a load balancer shared through `group.name`, these rules get
-  `group.order: "1000"` unless you set one, so other installs' exact hostnames win. With any other ingress class, `ingress.domains` lists each
-  tenant's hostnames. In both cases the first host of each list sets the URLs and CORS origins.
+  so a new tenant needs no values change. They get `group.order: "1000"` unless you set one, so other
+  installs on a shared load balancer keep their hostnames. With any other ingress class, `ingress.domains`
+  lists each tenant's hostnames. In both cases the first host of each list sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
   the chart leaves that one to it.
 - **Separate owner role.** When `DATABASE_URL` is a role that row-level security filters and the
