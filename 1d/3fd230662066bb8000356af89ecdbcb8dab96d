@@ -1,0 +1,23 @@
+charts/lunar-mcpx-webapp/README.tpl.md
+  s_44583eb7003feb::t_a56e9054974791 695-698
+charts/lunar-mcpx-webapp/templates/lunar-common-ingress.yaml
+  s_44583eb7003feb::t_b43bdf23b1c17c 3-5,91-96,102-115,139
+charts/lunar-mcpx-webapp/tests/any_tenant_ingress_test.yaml
+  s_44583eb7003feb::t_74f7cce18f43d9 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "1d3fd230662066bb8000356af89ecdbcb8dab96d",
+  "prompts": {},
+  "sessions": {
+    "s_44583eb7003feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "288cf707-3701-4e7b-b44a-6ceac26fe271",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "EliavLunar <eliavl@lunar.dev>"
+    }
+  }
+}
