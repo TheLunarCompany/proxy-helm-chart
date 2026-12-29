@@ -1382,10 +1382,12 @@ multiTenancy:
   # Sets MULTI_TENANCY and MULTI_TENANCY_HOST_TEMPLATES on the webserver, auth-bff, router, hub, controller,
   # Admin UI and MCPX UI. Either is skipped when extraEnvVars already sets it. Also gives the controller
   # a ClusterRole to build each tenant's namespace, and one it binds to itself in each of them.
+  # On ingress classes that support it (currently "alb"), the Ingress matches any tenant; others list ingress.domains.
   enabled: false
   # The install's domain, e.g. aigateway.example.com. Required when enabled.
   domain: ""
   # Each surface's hostname is "<prefix>-{tenant}.<domain>", or "{tenant}.<domain>" when the prefix is empty.
+  # Only one prefix can be empty when the Ingress matches any tenant.
   hostPrefixes:
     admin: admin
     app: app

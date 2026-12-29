@@ -1,7 +1,16 @@
-{{- /* Multi-tenant installs on AWS use lunar-any-tenant-ingress.yaml instead. */}}
-{{- $anyTenantIngress := and .Values.multiTenancy.enabled (eq .Values.ingress.ingressClassName "alb") }}
-{{- if and (.Values.ingress.enabled | default true) (not $anyTenantIngress) }}
+{{- /* Multi-tenant installs can match any tenant instead of listing ingress.domains. Each ingress class
+writes that its own way: this holds the class when it can, else "". Only "alb" so far. */}}
+{{- $anyTenantClass := "" }}
+{{- if and .Values.multiTenancy.enabled (has .Values.ingress.ingressClassName (list "alb")) }}
+{{- $anyTenantClass = .Values.ingress.ingressClassName }}
+{{- end }}
+{{- /* "enabled: false" is honoured on multi-tenant installs; on others it is ignored, as before. */}}
+{{- if or .Values.ingress.enabled (not .Values.multiTenancy.enabled) }}
 {{- $xfullname := include "lunar-mcpx-webapp.fullname" . }}
+{{- $routes := list }}
+{{- if $anyTenantClass }}
+{{- $routes = (include "lunar-mcpx-webapp.multiTenancyRoutes" . | fromJson).routes }}
+{{- end }}
 {{- if eq .Values.ingress.type "gce" }}
 {{- if .Values.ingress.https.enabled }}
 {{- range $key, $value := .Values.ingress.domains }}
@@ -84,14 +93,38 @@ metadata:
     kubernetes.io/ingress.class: "azure/application-gateway"
     appgw.ingress.kubernetes.io/ssl-redirect: "true"
     {{- end }}
-    {{- if .Values.ingress.annotations }}
-    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+    {{- $annotations := .Values.ingress.annotations | default dict }}
+    {{- if eq $anyTenantClass "alb" }}
+    {{- /* Checked late, so other installs on a shared load balancer keep their hosts. */}}
+    {{- $annotations = merge (dict) $annotations (dict "alb.ingress.kubernetes.io/group.order" "1000") }}
+    {{- end }}
+    {{- if $annotations }}
+    {{- toYaml $annotations | nindent 4 }}
+    {{- end }}
+    {{- if eq $anyTenantClass "alb" }}
+    {{- range $routes }}
+    alb.ingress.kubernetes.io/conditions.{{ $xfullname }}-{{ .service }}: '[{"field":"host-header","hostHeaderConfig":{"values":["{{ .host }}"]}}]'
+    {{- end }}
     {{- end }}
 spec:
   {{- if ne .Values.ingress.ingressClassName "" }}
   ingressClassName: {{ .Values.ingress.ingressClassName }}
   {{- end }}
   rules:
+    {{- if eq $anyTenantClass "alb" }}
+    {{- /* No host: each rule matches through its service's "conditions" annotation. First match wins. */}}
+    {{- range $routes }}
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $xfullname }}-{{ .service }}
+                port:
+                  number: 80
+    {{- end }}
+    {{- else }}
     {{- range $key, $value := .Values.ingress.domains }}
     {{- range $value }}
     - host: {{ . }}
@@ -113,6 +146,7 @@ spec:
             path: /ui/v1
             pathType: Prefix
           {{- end }}
+    {{- end }}
     {{- end }}
     {{- end }}
   {{- if .Values.ingress.https.enabled }}
