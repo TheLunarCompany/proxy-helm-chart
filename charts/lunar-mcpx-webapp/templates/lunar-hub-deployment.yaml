@@ -220,6 +220,9 @@ spec:
             - name: CLICKHOUSE_URL
               value: "{{ include "lunar-mcpx-webapp.clickhouseUrl" . }}"
             {{- end }}
+          {{- if .Values.multiTenancy.enabled }}
+          {{- include "lunar-mcpx-webapp.multiTenancyEnv" (dict "context" $ "extraEnvVars" .Values.hub.extraEnvVars) | nindent 12 }}
+          {{- end }}
           {{- if .Values.global.extraEnvVars }}
           {{- include "lunar-mcpx-webapp.tplvalues.render" (dict "value" .Values.global.extraEnvVars "context" $) | nindent 12 }}
           {{- end }}

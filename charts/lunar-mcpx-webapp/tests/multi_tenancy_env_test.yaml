@@ -1,8 +1,9 @@
-suite: multi-tenancy env on webserver, auth-bff, router and both UIs
+suite: multi-tenancy env on webserver, auth-bff, router, hub and both UIs
 templates:
   - templates/lunar-webserver-deployment.yaml
   - templates/lunar-auth-bff-deployment.yaml
   - templates/lunar-hive-router-deployment.yaml
+  - templates/lunar-hub-deployment.yaml
   - templates/lunar-admin-ui-deployment.yaml
   - templates/lunar-hive-ui-deployment.yaml
 
@@ -23,12 +24,13 @@ tests:
             name: MULTI_TENANCY_HOST_TEMPLATES
           any: true
 
-  - it: omits both vars on auth-bff, router and both UIs by default
+  - it: omits both vars on auth-bff, router, hub and both UIs by default
     release:
       name: my-release
     templates:
       - templates/lunar-auth-bff-deployment.yaml
       - templates/lunar-hive-router-deployment.yaml
+      - templates/lunar-hub-deployment.yaml
       - templates/lunar-admin-ui-deployment.yaml
       - templates/lunar-hive-ui-deployment.yaml
     asserts:
@@ -64,6 +66,20 @@ tests:
           content:
             name: MULTI_TENANCY_HOST_TEMPLATES
             value: '{"admin":"admin-{tenant}.aigateway.example.com","app":"app-{tenant}.aigateway.example.com","auth":"auth-{tenant}.aigateway.example.com","router":"{tenant}.aigateway.example.com","ui":"ui-{tenant}.aigateway.example.com"}'
+
+  - it: turns multi-tenancy on in the hub
+    release:
+      name: my-release
+    template: templates/lunar-hub-deployment.yaml
+    set:
+      multiTenancy.enabled: true
+      multiTenancy.domain: aigateway.example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MULTI_TENANCY
+            value: "true"
 
   - it: uses custom prefixes
     release:
