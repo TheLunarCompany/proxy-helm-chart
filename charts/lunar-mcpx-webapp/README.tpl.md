@@ -692,8 +692,10 @@ multiTenancy:
   controller keeps only its namespaced Role.
   If the second ClusterRole's name changes, delete each tenant's `mcpx-controller` RoleBinding (its `roleRef` is
   immutable) and have the controller build the tenant's namespace again.
-- **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
-  sets the URLs and CORS origins.
+- **Ingress.** With `ingress.ingressClassName: alb` (AWS load balancer controller), the chart writes one
+  rule per surface that matches any tenant (`admin-*`, `app-*`, `auth-*`, `ui-*`, then `*` to the router),
+  so a new tenant needs no values change. With any other ingress class, `ingress.domains` lists each
+  tenant's hostnames. In both cases the first host of each list sets the URLs and CORS origins.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
   the chart leaves that one to it.
 - **Separate owner role.** When `DATABASE_URL` is a role that row-level security filters and the

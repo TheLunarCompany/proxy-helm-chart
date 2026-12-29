@@ -1,5 +1,8 @@
 {{- if .Values.ingress.enabled | default true }}
 {{- $xfullname := include "lunar-mcpx-webapp.fullname" . }}
+{{- /* An Ingress host can't be "admin-*", so any-tenant rules need the AWS load balancer controller's conditions. */}}
+{{- $anyTenantRules := and .Values.multiTenancy.enabled (eq .Values.ingress.ingressClassName "alb") }}
+{{- $surfaceServices := dict "admin" "admin" "app" "webserver" "auth" "auth" "ui" "ui" "router" "router" }}
 {{- if eq .Values.ingress.type "gce" }}
 {{- if .Values.ingress.https.enabled }}
 {{- range $key, $value := .Values.ingress.domains }}
@@ -85,11 +88,31 @@ metadata:
     {{- if .Values.ingress.annotations }}
     {{- toYaml .Values.ingress.annotations | nindent 4 }}
     {{- end }}
+    {{- if $anyTenantRules }}
+    {{- range $surface, $template := include "lunar-mcpx-webapp.multiTenancyHostTemplates" . | fromJson }}
+    {{- $host := replace "{tenant}" "*" $template }}
+    alb.ingress.kubernetes.io/conditions.{{ $xfullname }}-{{ index $surfaceServices $surface }}: {{ list (dict "field" "host-header" "hostHeaderConfig" (dict "values" (list $host))) | toJson | squote }}
+    {{- end }}
+    {{- end }}
 spec:
   {{- if ne .Values.ingress.ingressClassName "" }}
   ingressClassName: {{ .Values.ingress.ingressClassName }}
   {{- end }}
   rules:
+    {{- if $anyTenantRules }}
+    {{- /* The router is last: its "*" matches the other surfaces' hosts too. */}}
+    {{- range $surface := list "admin" "app" "auth" "ui" "router" }}
+    - http:
+        paths:
+          - backend:
+              service:
+                name: {{ $xfullname }}-{{ index $surfaceServices $surface }}
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+    {{- end }}
+    {{- else }}
     {{- range $key, $value := .Values.ingress.domains }}
     {{- range $value }}
     - host: {{ . }}
@@ -111,6 +134,7 @@ spec:
             path: /ui/v1
             pathType: Prefix
           {{- end }}
+    {{- end }}
     {{- end }}
     {{- end }}
   {{- if .Values.ingress.https.enabled }}
