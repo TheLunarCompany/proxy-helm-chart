@@ -1,0 +1,13 @@
+suite: Connect issuer backfill
+templates:
+  - templates/lunar-admin-connect-issuer-backfill-cronjob.yaml
+
+tests:
+  - it: runs the Connect issuer backfill only on demand
+    asserts:
+      - equal:
+          path: spec.suspend
+          value: true
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].command
+          value: ["node", "dist/index.js", "backfill-connect-issuers"]
