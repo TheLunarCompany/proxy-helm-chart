@@ -245,6 +245,32 @@ domain, "<prefix>-{tenant}.<domain>", or "{tenant}.<domain>" for an empty prefix
 {{- end }}
 
 {{/*
+Routes for an Ingress that matches any tenant: {"routes": [{"service", "host"}]}, "*" standing for the tenant.
+A surface with an empty prefix ("*.<domain>") also matches the others' hosts, so it is listed last.
+*/}}
+{{- define "lunar-mcpx-webapp.multiTenancyRoutes" -}}
+{{- $hosts := include "lunar-mcpx-webapp.multiTenancyHostTemplates" . | replace "{tenant}" "*" | fromJson -}}
+{{- $surfaces := dict "admin" "admin" "webserver" "app" "auth" "auth" "ui" "ui" "router" "router" -}}
+{{- $specific := list -}}
+{{- $catchAll := list -}}
+{{- $empty := list -}}
+{{- range $service := list "admin" "webserver" "auth" "ui" "router" -}}
+{{- $surface := index $surfaces $service -}}
+{{- $route := dict "service" $service "host" (index $hosts $surface) -}}
+{{- if hasPrefix "*." $route.host -}}
+{{- $catchAll = append $catchAll $route -}}
+{{- $empty = append $empty $surface -}}
+{{- else -}}
+{{- $specific = append $specific $route -}}
+{{- end -}}
+{{- end -}}
+{{- if gt (len $empty) 1 -}}
+{{- fail (printf "multiTenancy.hostPrefixes: only one can be empty when the Ingress matches any tenant; empty now: %s" (join ", " $empty)) -}}
+{{- end -}}
+{{- dict "routes" (concat $specific $catchAll) | toJson -}}
+{{- end }}
+
+{{/*
 Multi-tenancy env for one service, when multiTenancy.enabled: MULTI_TENANCY
 and MULTI_TENANCY_HOST_TEMPLATES. A name already set in global or the service's
 extraEnvVars is left to that entry.

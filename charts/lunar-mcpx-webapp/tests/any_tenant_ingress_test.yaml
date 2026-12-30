@@ -1,0 +1,146 @@
+suite: ingress rules that match any tenant
+templates:
+  - templates/lunar-common-ingress.yaml
+release:
+  name: my-release
+set:
+  ingress.ingressClassName: alb
+  multiTenancy.enabled: true
+  multiTenancy.domain: aigateway.example.com
+
+tests:
+  - it: gives each service a condition on its prefix, and the router the rest
+    template: templates/lunar-common-ingress.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            alb.ingress.kubernetes.io/group.order: "1000"
+            alb.ingress.kubernetes.io/conditions.my-release-lunar-mcpx-webapp-admin: '[{"field":"host-header","hostHeaderConfig":{"values":["admin-*.aigateway.example.com"]}}]'
+            alb.ingress.kubernetes.io/conditions.my-release-lunar-mcpx-webapp-webserver: '[{"field":"host-header","hostHeaderConfig":{"values":["app-*.aigateway.example.com"]}}]'
+            alb.ingress.kubernetes.io/conditions.my-release-lunar-mcpx-webapp-auth: '[{"field":"host-header","hostHeaderConfig":{"values":["auth-*.aigateway.example.com"]}}]'
+            alb.ingress.kubernetes.io/conditions.my-release-lunar-mcpx-webapp-ui: '[{"field":"host-header","hostHeaderConfig":{"values":["ui-*.aigateway.example.com"]}}]'
+            alb.ingress.kubernetes.io/conditions.my-release-lunar-mcpx-webapp-router: '[{"field":"host-header","hostHeaderConfig":{"values":["*.aigateway.example.com"]}}]'
+
+  - it: names no host and puts the router last
+    template: templates/lunar-common-ingress.yaml
+    asserts:
+      - lengthEqual:
+          path: spec.rules
+          count: 5
+      - notExists:
+          path: spec.rules[*].host
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.name
+          value: my-release-lunar-mcpx-webapp-admin
+      - equal:
+          path: spec.rules[1].http.paths[0].backend.service.name
+          value: my-release-lunar-mcpx-webapp-webserver
+      - equal:
+          path: spec.rules[2].http.paths[0].backend.service.name
+          value: my-release-lunar-mcpx-webapp-auth
+      - equal:
+          path: spec.rules[3].http.paths[0].backend.service.name
+          value: my-release-lunar-mcpx-webapp-ui
+      - equal:
+          path: spec.rules[4].http.paths[0].backend.service.name
+          value: my-release-lunar-mcpx-webapp-router
+
+  - it: is not written when the Ingress is disabled
+    template: templates/lunar-common-ingress.yaml
+    set:
+      ingress.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: is not written when disabled on another ingress class either
+    template: templates/lunar-common-ingress.yaml
+    set:
+      ingress.enabled: false
+      ingress.ingressClassName: nginx
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: is checked after the other installs on a shared load balancer
+    template: templates/lunar-common-ingress.yaml
+    set:
+      ingress.annotations:
+        alb.ingress.kubernetes.io/group.name: shared
+    asserts:
+      - equal:
+          path: metadata.annotations["alb.ingress.kubernetes.io/group.name"]
+          value: shared
+      - equal:
+          path: metadata.annotations["alb.ingress.kubernetes.io/group.order"]
+          value: "1000"
+
+  - it: keeps the order the values set
+    template: templates/lunar-common-ingress.yaml
+    set:
+      ingress.annotations:
+        alb.ingress.kubernetes.io/group.name: shared
+        alb.ingress.kubernetes.io/group.order: "500"
+    asserts:
+      - equal:
+          path: metadata.annotations["alb.ingress.kubernetes.io/group.order"]
+          value: "500"
+
+  - it: lists the hosts from the values on a single-tenant install
+    template: templates/lunar-common-ingress.yaml
+    set:
+      multiTenancy.enabled: false
+      ingress.domains.admin: [admin.example.com]
+      ingress.annotations:
+        team: gateway
+    asserts:
+      - equal:
+          path: spec.rules[0].host
+          value: admin.example.com
+      - equal:
+          path: metadata.annotations
+          value:
+            team: gateway
+
+  - it: lists the hosts from the values on another load balancer
+    template: templates/lunar-common-ingress.yaml
+    set:
+      ingress.ingressClassName: nginx
+      ingress.domains.admin: [admin-acme.example.com]
+      ingress.annotations:
+        team: gateway
+    asserts:
+      - equal:
+          path: spec.rules[0].host
+          value: admin-acme.example.com
+      - equal:
+          path: metadata.annotations
+          value:
+            team: gateway
+
+  - it: replaces the listed hosts
+    template: templates/lunar-common-ingress.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notExists:
+          path: spec.rules[*].host
+
+  - it: puts a surface with an empty prefix last
+    template: templates/lunar-common-ingress.yaml
+    set:
+      multiTenancy.hostPrefixes.admin: ""
+      multiTenancy.hostPrefixes.router: mcpx
+    asserts:
+      - equal:
+          path: spec.rules[4].http.paths[0].backend.service.name
+          value: my-release-lunar-mcpx-webapp-admin
+
+  - it: refuses two surfaces with an empty prefix
+    template: templates/lunar-common-ingress.yaml
+    set:
+      multiTenancy.hostPrefixes.admin: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: only one can be empty
