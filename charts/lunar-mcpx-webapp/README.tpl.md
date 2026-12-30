@@ -441,20 +441,25 @@ kubectl create job host-backfill-$(date +%s) \
 
 > **Note:** This job is idempotent — it only updates items where `derivedHost` is null. Stdio catalog items are skipped.
 
-### Connect issuer backfill
+### Connect Issuer Backfill Job
 
-The suspended `<fullname>-issuer-backfill` CronJob previews adopted connectors whose stored issuer is missing or differs from Connect's current issuer. Run it for one tenant at a time.
+| CronJob | Purpose |
+|:--------|:--------|
+| `<release>-issuer-backfill` | Updates missing or stale issuers on adopted connectors for one tenant |
 
-Set `NAMESPACE` and `FULLNAME` to the release namespace and chart fullname, `TENANT_ID` to the tenant's database UUID, and `BOOMI_CONNECT_BASE_URL` to the Connect base URL used by the webserver.
-
+**Preview the backfill**
 ```bash
-kubectl create job "issuer-backfill-$(date +%s)" -n "$NAMESPACE" \
-  --from="cronjob/${FULLNAME}-issuer-backfill" --dry-run=client -o yaml |
-  kubectl set env --local -f - -o yaml TENANT_ID="$TENANT_ID" BOOMI_CONNECT_BASE_URL="$BOOMI_CONNECT_BASE_URL" DRY_RUN=true |
-  kubectl create -n "$NAMESPACE" -f -
+kubectl create job issuer-backfill-$(date +%s) -n "<namespace>" \
+  --from="cronjob/<release>-issuer-backfill" --dry-run=client -o yaml |
+  kubectl set env --local -f - -o yaml TENANT_ID="<tenant-uuid>" BOOMI_CONNECT_BASE_URL="<connect-base-url>" |
+  kubectl create -n "<namespace>" -f -
 ```
 
-Review the Job logs, then repeat with `DRY_RUN=false` to apply the changes. Keep `--dry-run=client` so the tenant settings are added before the Job starts.
+Review the Job logs, then add `DRY_RUN=false` to the `kubectl set env` command and rerun to apply the changes.
+
+> **Note**
+>
+> If Connect's issuer changes, restart the webserver to refresh the cached issuer for new adoptions.
 
 ### ClickHouse System-Log Pruning
 
