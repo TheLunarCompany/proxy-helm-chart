@@ -479,6 +479,26 @@ kubectl create job rebuild-ch-rollup-execute-$(date +%s) \
 
 > **Note:** Run it in a **maintenance window**: while it runs, older hours show low counts, because it clears the rollup before the cutoff and refills it day by day. It can only start once the first full hour after the upgrade has passed, plus 15 minutes, so keep the upgrade window open that long or run it at the start of the next one. If it is too early, the job fails without changing anything, and its log says how many minutes to wait. It is safe to rerun, including after a failed run.
 
+### Old Redis Key Cleanup
+
+Redis keys now carry the tenant in their name. Keys written under the earlier names are no longer read, and many of them never expire. Two **suspended CronJobs** remove them; they never run automatically. Each prints one table: the key pattern, how many keys were found, and how many were deleted.
+
+| CronJob | Purpose |
+|:--------|:--------|
+| `<release>-clean-pre-mt-redis-dry` | Reports how many old keys exist per pattern (no changes) |
+| `<release>-clean-pre-mt-redis-execute` | **Deletes** the old keys |
+
+**Run a dry run and read its table, then execute:**
+```bash
+kubectl create job clean-pre-mt-redis-dry-$(date +%s) \
+  --from=cronjob/<release>-clean-pre-mt-redis-dry -n <namespace>
+
+kubectl create job clean-pre-mt-redis-execute-$(date +%s) \
+  --from=cronjob/<release>-clean-pre-mt-redis-execute -n <namespace>
+```
+
+> **Note:** Run it only once **every webapp service is upgraded**: an older service still reads and writes the old names. It is safe to rerun.
+
 ### Migrate Tool Groups to Skills
 
 Turns each active setup's tool groups into skills before enabling the skills feature. Every tool group becomes one skill carrying the same capability group; tools on custom (non-catalog) servers are dropped, and a group left with nothing is skipped. The original tool groups are **not** deleted. The migrated skills are **not** enabled for any consumer/client, so after the migration users will need to re-enable them per subject. A single **suspended CronJob**, it never runs automatically. It is **idempotent**: rerunning skips groups already migrated, so no duplicates.
@@ -536,7 +556,7 @@ identityBroker:
 
 - Migrations run in an initContainer from the same image, before the broker starts.
 - Database: its own Postgres schema (`<product schema>_auth`), read from `AI_GATEWAY_SHARED_DATABASE_URL`, never `DATABASE_URL`. The chart provides it for the embedded Postgres; with an external one, put it in a secret listed in `extraEnvFromSecrets`.
-- `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under `AUTH_BFF_URL` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `AUTH_BFF_URL` in a secret, set `products` too: the chart can't read it.
+- `products` lists who may log in through it, with exact redirect and post-logout URIs. Left empty, it is mcpx alone, on auth-bff's callbacks under each tenant's auth host (`https://auth-{tenant}.<domain>`) when `multiTenancy.enabled`, else under `AUTH_BFF_URL` from `extraEnvVars`, else the first `ingress.domains.auth`. If you keep `AUTH_BFF_URL` in a secret, set `products` too: the chart can't read it.
 - A NetworkPolicy lets only auth-bff pods reach it, plus `networkPolicy.extraFrom`. It has no other guard, so keep it on in clusters that enforce NetworkPolicies.
 
 ### Upgrading to a mandatory Identity Broker
@@ -643,8 +663,12 @@ multiTenancy:
   domain: aigateway.example.com
 ```
 
-- **Env vars.** `MULTI_TENANCY` goes on the webserver, auth-bff and router. `MULTI_TENANCY_HOST_TEMPLATES`
-  goes on the webserver and auth-bff, which fail to boot without it when multi-tenancy is on.
+- **Env vars.** `MULTI_TENANCY` and `MULTI_TENANCY_HOST_TEMPLATES` go on the webserver, auth-bff,
+  router, hub, controller, Admin UI and MCPX UI; all but the hub fail without the templates when
+  multi-tenancy is on.
+- **UI addresses.** The Admin UI and MCPX UI work out the webserver, auth-bff and router addresses from
+  the host they are opened on, so a tenant's UI calls that tenant's services. A UI opened on a host
+  that names no tenant shows an error page instead of the app.
 - **Hostnames.** Each surface is `<prefix>-{tenant}.<domain>`, or `{tenant}.<domain>` when its prefix is
   empty. With the default prefixes, tenant `acme` gets `admin-acme`, `app-acme`, `auth-acme`, `ui-acme`
   and `acme` on the domain. Change them under `multiTenancy.hostPrefixes`:
@@ -659,10 +683,45 @@ multiTenancy:
       ui: mcpx-ui
       router: mcpx
   ```
-- **Ingress.** `ingress.domains` still lists each tenant's hostnames, and the first host of each list
-  sets the URLs and CORS origins.
+- **Cluster-wide rights.** The controller gets a ClusterRole, named after the release's namespace, to
+  build each tenant's namespace with its NetworkPolicy, Secret and RoleBinding (`create` and `patch` on
+  namespaces, secrets, networkpolicies and rolebindings). That RoleBinding gives the controller its rights
+  over MCPX instances in that one namespace, from a second ClusterRole that is never bound cluster-wide.
+  A ValidatingAdmissionPolicy limits those writes to `mcpx-rt-*`
+  namespaces and the controller's own, so needs Kubernetes 1.30 or later. Without multi-tenancy the
+  controller keeps only its namespaced Role.
+  If the second ClusterRole's name changes, delete each tenant's `mcpx-controller` RoleBinding (its `roleRef` is
+  immutable) and have the controller build the tenant's namespace again.
+- **Ingress.** Where the ingress class supports it, the Ingress matches any tenant (`admin-*`, `app-*`, `auth-*`,
+  `ui-*`, then `*` to the router), so a new tenant needs no values change, and only one
+  `multiTenancy.hostPrefixes` entry can be empty. With other classes, `ingress.domains` lists each tenant's
+  hostnames. In both cases the first host of each list sets the URLs and CORS origins.
+  - Supported today: `ingress.ingressClassName: alb` (AWS load balancer controller). Its rules get
+    `group.order: "1000"` unless you set one, so other installs on a shared load balancer keep their hostnames.
+  - Upgrading an `alb` install: the new rules name no host, so check that the certificate comes from
+    `certificate-arn` or `ingress.https.tls`, that a wildcard DNS record exists if records were created from
+    the Ingress's hosts, and that no hostname relies on being listed in `ingress.domains`.
 - **Overrides.** When `global.extraEnvVars` or the service's own `extraEnvVars` sets either variable,
   the chart leaves that one to it.
+- **Separate owner role.** When `DATABASE_URL` is a role that row-level security filters and the
+  tables' owner is a second role, set `multiTenancy.separateOwnerRole: true`. The prisma migration init containers and the
+  jobs then take `DATABASE_URL` from `CROSS_TENANT_DATABASE_URL`, and the identity broker's migrations
+  take `AI_GATEWAY_SHARED_DATABASE_URL` from `AI_GATEWAY_SHARED_CROSS_TENANT_DATABASE_URL`. Both must
+  be in the secrets the pods already read.
+
+### Router internal port
+
+The router serves agents on its router port and the webserver on a second, internal port
+(`router.internalPort`, default 4000). A call on the internal port runs as whatever tenant the caller
+names, so a NetworkPolicy lets only webserver pods reach it, plus `router.networkPolicy.extraFrom`.
+The router port stays open to all. Keep the policy on in clusters that enforce NetworkPolicies.
+
+```yaml
+router:
+  networkPolicy:
+    enabled: true
+    extraFrom: []            # callers besides the webserver, standard NetworkPolicy `from` peers
+```
 
 ### Audit Log Pruning
 
@@ -753,13 +812,13 @@ kubectl exec -it <release>-clickhouse-0 -n <namespace> -- clickhouse-client \
 
 Minimal deployment with embedded Postgresql and Redis
 ```bash
-helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.16 --set postgres.enabled=true --set redis.enabled=true
+helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.17 --set postgres.enabled=true --set redis.enabled=true
 ```
 
 Alternatively, you may work with a separate values file to handle values override just like any other Helm chart:
 
 ```bash
-helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.16  -f ./values-override.yaml
+helm install mcpx lunar/lunar-mcpx-webapp --version 0.10.17  -f ./values-override.yaml
 ```
 
 ### MCPX runtime auth
