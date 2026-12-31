@@ -1,0 +1,7 @@
+---
+{{ include "lunar-mcpx-webapp.adminCronJob" (dict
+  "root" .
+  "jobName" "issuer-backfill"
+  "command" (list "node" "dist/index.js" "backfill-connect-issuers")
+  "extraEnv" list
+) }}

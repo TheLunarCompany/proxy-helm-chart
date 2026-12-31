@@ -441,6 +441,26 @@ kubectl create job host-backfill-$(date +%s) \
 
 > **Note:** This job is idempotent — it only updates items where `derivedHost` is null. Stdio catalog items are skipped.
 
+### Connect Issuer Backfill Job
+
+| CronJob | Purpose |
+|:--------|:--------|
+| `<release>-issuer-backfill` | Updates missing or stale issuers on adopted connectors for one tenant |
+
+**Preview the backfill**
+```bash
+kubectl create job issuer-backfill-$(date +%s) -n "<namespace>" \
+  --from="cronjob/<release>-issuer-backfill" --dry-run=client -o yaml |
+  kubectl set env --local -f - -o yaml TENANT_ID="<tenant-uuid>" BOOMI_CONNECT_BASE_URL="<connect-base-url>" |
+  kubectl create -n "<namespace>" -f -
+```
+
+Review the Job logs, then add `DRY_RUN=false` to the `kubectl set env` command and rerun to apply the changes.
+
+> **Note**
+>
+> If Connect's issuer changes, restart the webserver to refresh the cached issuer for new adoptions.
+
 ### ClickHouse System-Log Pruning
 
 When `clickhouse.enabled` is set, `clickhouse.systemLogConfig` disables ClickHouse's internal system-log tables (`text_log`, `trace_log`, `metric_log`, `asynchronous_metric_log`) going forward — they grow with server uptime and can fill the data volume. Historical rows written before that may still be sitting on the volume; they have no use, so the chart includes two **suspended CronJobs** to drop them. Running these is optional (not mandatory) and, like the other admin jobs, they never run automatically.
